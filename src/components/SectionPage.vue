@@ -35,4 +35,11 @@
     }
   }
   </script>
+
+  <style scoped>
+    li {
+        color: #333;
+        display: flex;
+    }
+</style>
   
