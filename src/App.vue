@@ -3,9 +3,14 @@
     <header>
       <h1>School Management System</h1>
       <nav>
-        <router-link to="/">Home</router-link>
+        <router-link to="/" class="home-link">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 3L2 12h3v8h6v-5h2v5h6v-8h3L12 3z" fill="currentColor"/>
+          </svg>
+        </router-link>
       </nav>
     </header>
+
     <main>
       <router-view></router-view>
     </main>
@@ -25,17 +30,17 @@ export default {
   -moz-osx-font-smoothing: grayscale;
   text-align: center;
   color: #2c3e50;
-  margin-top: 60px;
+  margin-top: 1px;
 }
 
 header {
-  background-color: #42b983;
+  background-color: #6AABD2;
   padding: 20px;
   color: white;
 }
 
 nav a {
-  font-weight: bold;
+  font-weight: bolder;
   color: white;
   margin: 0 10px;
   text-decoration: none;
