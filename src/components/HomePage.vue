@@ -17,3 +17,31 @@
   }
   </script>
   
+  <style scoped>
+* {
+    color: #385E72;
+}
+
+  button {
+  background: #D9E4EC;
+  border-color: #385E72;
+  padding: 2px;
+  border-end-end-radius: 30px;
+  border-start-start-radius: 30px;
+  display: inline-block;
+  vertical-align: top;
+  width: 25%;
+  height: 40px;
+  color: #385E72;
+  cursor: pointer;
+  font: 300 16px/1.5 'Roboto', sans-serif;
+  transition: background 0.5s linear;
+}
+
+ button:hover {
+  background: #385E72;
+  color: #D9E4EC;
+  border-color: #D9E4EC;
+}
+
+</style>
