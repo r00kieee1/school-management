@@ -7,8 +7,10 @@
           <button class="butn" @click="confirmDelete(student.id)">🗑️</button>
         </li>
       </ul>
-      <input v-model="newStudentName" placeholder="New student name">
-      <button class="butn" @click="addStudent">Add Student</button>
+      <div id="sep">
+      <input class="inp" type="text" v-model="newStudentName" placeholder="Enter Student Name">
+      <button class="butn1" @click="addStudent">Add Student</button>
+    </div>
     </div>
   </template>
   
@@ -71,27 +73,58 @@
   }
   
   li {
-    display: flex;
-    align-items: center;
     justify-content: space-between;
-    margin-bottom: 10px;
+    margin-bottom: 5px;
+    font-size: medium;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
   }
   
   .butn {
-    background-color: red;
+    background-color: #385E72;
     color: white;
     border: none;
-    padding: 5px 10px;
+    padding: 2px 6px;
     cursor: pointer;
   }
   
+  .butn1 {
+    background-color: #385E72;
+    color: white;
+    border: none;
+    border-radius: 50px;
+    padding: 2px 6px;
+    cursor: pointer;
+    border-color: #D9E4EC;
+    display: inline-flex;
+    vertical-align: middle;
+    width: 21%;
+    height: 2%;
+    font: 300 16px/1.5 'Roboto', sans-serif;
+    transition: .3s;
+    position: relative;
+    left: 10%;
+    justify-content: center;
+  }
+
   .butn:hover {
-    background-color: darkred;
+    background-color: rgb(196, 39, 39);
   }
   
   input {
     margin-top: 20px;
     padding: 5px;
-    font-size: 16px;
+    left: 10%;
+    width: 60%;
+    border: 3px solid #e9e0e0;
+    font: 300 16px/1.5 'Roboto', sans-serif;
+    background: #ece8e8;
+    transition: border 0.3s linear;
+
+  }
+  #sep{
+    right: 8.8%;
+    position: relative;
   }
   </style>

@@ -1,7 +1,7 @@
 <template>
   <div id="app">
     <header>
-      <h1>School Management System</h1>
+      <h1 class="big">School Management System</h1>
       <nav>
         <router-link to="/" class="home-link">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -44,6 +44,10 @@ nav a {
   color: white;
   margin: 0 10px;
   text-decoration: none;
+}
+
+.big {
+  font-size: 45px;
 }
 
 nav a.router-link-exact-active {

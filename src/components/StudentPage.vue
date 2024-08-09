@@ -50,3 +50,6 @@
   }
   </script>
   
+  <style scoped>
+  
+</style>
