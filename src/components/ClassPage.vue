@@ -4,12 +4,20 @@
       <ul>
         <li v-for="student in students" :key="student.id" @click="goToStudent(student.id)">
           {{ student.name }}
-          <button class="butn" @click="confirmDelete(student.id)">🗑️</button>
+          <button class="butn" @click="deleteStudent(student.id)">🗑️</button>
         </li>
       </ul>
       <div id="sep">
       <input class="inp" type="text" v-model="newStudentName" placeholder="Enter Student Name">
       <button class="butn1" @click="addStudent">Add Student</button>
+        <div class="popper" v-if="showPopper" :class="{ 'active': showPopper }">
+          <img src="/images/Exclamation.png" style="width: 150px; height: 150px;">
+          <h3>Name Not valid!</h3>
+          <p>Please Enter A Student's Name!</p>
+          <button type="button" @click="closePopper()">OK</button>
+        </div>
+
+        <div v-if="showPopper" class="overlay"></div>
     </div>
     </div>
   </template>
@@ -23,6 +31,7 @@
         sectionName: this.$route.params.sectionName,
         className: this.$route.params.className,
         students: [],
+        showPopper: false,
         newStudentName: ''
       }
     },
@@ -36,7 +45,7 @@
           .toArray();
       },
       async addStudent() {
-        if (this.newStudentName.trim()) {
+        if (this.newStudentName.trim() !== '') {
           await db.students.add({
             name: this.newStudentName,
             section: this.sectionName,
@@ -45,20 +54,17 @@
           });
           this.newStudentName = '';
           this.getStudents();
+        } else {
+        this.showPopper = true;
         }
       },
       async deleteStudent(studentId) {
-      // Remove student from the database
       await db.students.delete(studentId);
-      // Refresh the list of students
       this.getStudents();
       },
-      confirmDelete(studentId) {
-      // Confirmation pop-up
-      if (confirm('Are you sure you want to delete this student?')) {
-        this.deleteStudent(studentId);
-      }
-    },
+      closePopper() {
+      this.showPopper = false;
+      },
       goToStudent(studentId) {
         this.$router.push(`/student/${this.sectionName}/${this.className}/${studentId}`);
       }
@@ -96,7 +102,7 @@
     border-radius: 50px;
     padding: 2px 6px;
     cursor: pointer;
-    border-color: #D9E4EC;
+    border-color: #6AABD2;
     display: inline-flex;
     vertical-align: middle;
     width: 21%;
@@ -112,6 +118,10 @@
     background-color: rgb(196, 39, 39);
   }
   
+  .butn1:hover {
+    background-color: #6AABD2;
+  }
+
   input {
     margin-top: 20px;
     padding: 5px;
@@ -121,10 +131,74 @@
     font: 300 16px/1.5 'Roboto', sans-serif;
     background: #ece8e8;
     transition: border 0.3s linear;
-
   }
+  
   #sep{
     right: 8.8%;
     position: relative;
   }
+
+  .popper {
+  width: 300px;
+  background: #D9E4EC;
+  border-radius: 6px;
+  position: absolute;
+  left: 50%;
+  text-align: center;
+  padding: 0 30px 30px;
+  color: #333;
+  visibility: visible;
+  transition: all 0.5s ease-in-out;
+  z-index: 1000;
+}
+
+.popper.active {
+  bottom: 3%;
+  transform: translateX(-32%) scale(1);
+  opacity: 1;
+  transition: all 0.5s ease-in-out;
+}
+
+.popper h2 {
+  font-size: 38px;
+  font-weight: 500;
+  margin: 30px 0 10px;
+}
+
+.popper button {
+  width: 100%;
+  margin-top: 50px;
+  padding: 10px 0;
+  background: #6AABD2;
+  color: #385E72;
+  border: 0;
+  outline: none;
+  font-size: 18px;
+  border-radius: 4px;
+  cursor: pointer;
+  box-shadow: 0 5px 5px rgba(0, 0, 0, 0.2);
+}
+
+.popper button:hover {
+  background: #6AABD2;
+  color: #D9E4EC;
+}
+
+.popper img {
+  width: 100px;
+  margin-top: -50px;
+  border-radius: 50%;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+  background-color: #6AABD2;
+}
+
+.overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.5);
+  z-index: 999;
+}
   </style>

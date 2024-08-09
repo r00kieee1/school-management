@@ -38,7 +38,7 @@
 
   <style scoped>
     li {
-        color: #333;
+        color: #385E72;
         display: flex;
     }
 </style>
