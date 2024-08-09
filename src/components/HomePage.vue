@@ -1,9 +1,9 @@
 <template>
     <div>
       <h1>School Sections</h1>
-      <button @click="goToSection('Nursery')">Nursery</button>
-      <button @click="goToSection('Primary')">Primary</button>
-      <button @click="goToSection('Secondary')">Secondary</button>
+      <button class="btn" @click="goToSection('Nursery')">Nursery</button>
+      <button class="btn" @click="goToSection('Primary')">Primary</button>
+      <button class="btn" @click="goToSection('Secondary')">Secondary</button>
     </div>
   </template>
   
@@ -22,7 +22,7 @@
     color: #385E72;
 }
 
-  button {
+  .btn {
   background: #D9E4EC;
   border-color: #385E72;
   padding: 2px;
@@ -38,7 +38,7 @@
   transition: background 0.5s linear;
 }
 
- button:hover {
+  .btn:hover {
   background: #385E72;
   color: #D9E4EC;
   border-color: #D9E4EC;

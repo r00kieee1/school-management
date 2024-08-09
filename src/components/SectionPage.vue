@@ -24,7 +24,7 @@
       getClasses() {
         const sectionClasses = {
           Nursery: ['Pre-Nursery', 'Nursery 1', 'Nursery 2'],
-          Primary: ['1', '2', '3', '4', '5'],
+          Primary: ['Primary 1', 'Primary 2', 'Primary 3', 'Primary 4', 'Primary 5'],
           Secondary: ['JSS-1', 'JSS-2', 'JSS-3', 'SS-1', 'SS-2', 'SS-3']
         };
         this.classes = sectionClasses[this.sectionName];
