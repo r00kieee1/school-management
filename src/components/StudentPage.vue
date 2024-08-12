@@ -14,7 +14,10 @@
       <tbody>
         <tr v-for="(result, index) in results" :key="index">
           <td>
-            <input v-model="result.subject" placeholder="Subject" />
+            <select v-model="result.subject">
+              <option disabled value="">Select a subject</option>
+              <option v-for="subject in subjects" :key="subject">{{ subject }}</option>
+            </select>
           </td>
           <td>
             <input 
@@ -22,6 +25,7 @@
               v-model.number="result.testMark" 
               @input="validateTestMark(index)" 
               placeholder="Test Mark" 
+              :disabled="!result.subject" 
             />
           </td>
           <td>
@@ -30,6 +34,7 @@
               v-model.number="result.examMark" 
               @input="validateExamMark(index)" 
               placeholder="Exam Mark" 
+              :disabled="!result.subject" 
             />
           </td>
           <td>{{ result.total }}</td>
@@ -37,10 +42,11 @@
         </tr>
       </tbody>
     </table>
+    <button @click="addRow" :disabled="results.length >= 10">Add Subject</button>
     <button @click="saveScores">Save Scores</button>
   </div>
   <div v-else>
-    <p>Student Entry Succesfully Deleted.</p>
+    <p>Student not found.</p>
   </div>
 </template>
 
@@ -54,7 +60,12 @@ export default {
       className: this.$route.params.className,
       studentId: this.$route.params.studentId,
       student: null,
-      results: []
+      results: [],
+      subjects: [
+        'Mathematics', 'English', 'Science', 'Social Studies',
+        'Physical Education', 'Art', 'Music', 'Computer Science',
+        'History', 'Geography'
+      ]
     };
   },
   async created() {
@@ -66,7 +77,7 @@ export default {
       if (this.student) {
         this.results = this.student.subjects.length 
           ? this.student.subjects 
-          : [{ subject: '', testMark: 0, examMark: 0, total: 0, grade: '', gradeColor: '' }];
+          : [{ subject: '', testMark: null, examMark: null, total: 0, grade: '', gradeColor: '' }];
       }
     },
     validateTestMark(index) {
@@ -83,7 +94,7 @@ export default {
     },
     calculateTotalAndGrade(index) {
       const result = this.results[index];
-      result.total = result.testMark + result.examMark;
+      result.total = (result.testMark || 0) + (result.examMark || 0);
 
       if (result.total < 40) {
         result.grade = 'F';
@@ -108,10 +119,22 @@ export default {
         result.gradeColor = 'purple';
       }
     },
+    addRow() {
+      if (this.results.length < 10) {
+        this.results.push({ subject: '', testMark: null, examMark: null, total: 0, grade: '', gradeColor: '' });
+      }
+    },
     async saveScores() {
+      // Validate inputs
+      const invalidEntry = this.results.some(result => !result.subject || result.testMark === null || result.examMark === null);
+      if (invalidEntry) {
+        alert('Please enter correct data for all fields before saving.');
+        return;
+      }
+
       if (this.student) {
         await db.students.update(this.studentId, { subjects: this.results });
-        await this.calculatePositions(); 
+        await this.calculatePositions();
       }
     },
     async calculatePositions() {
@@ -150,7 +173,7 @@ th, td {
   text-align: left;
 }
 
-input {
+select, input {
   width: 100%;
   padding: 5px;
   box-sizing: border-box;
