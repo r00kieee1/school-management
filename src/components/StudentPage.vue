@@ -62,9 +62,9 @@ export default {
       student: null,
       results: [],
       subjects: [
-        'Mathematics', 'English', 'Science', 'Social Studies',
-        'Physical Education', 'Art', 'Music', 'Computer Science',
-        'History', 'Geography'
+        'Pre-Maths', 'Letter Readiness', 'Science', 'Social Studies',
+        'Physical Education', 'Art', 'Number Readiness', 'Picture Talk',
+        'Colouring', 'Hand Writing'
       ]
     };
   },
