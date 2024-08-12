@@ -8,7 +8,7 @@
         </li>
       </ul>
       <div id="sep">
-      <input class="inp" type="text" v-model="newStudentName" placeholder="Enter Student Name">
+      <input class="inp" v-model="newStudentName" placeholder="Enter Student Name" @input="filterInput">
       <button class="butn1" @click="addStudent">Add Student</button>
         <div class="popper" v-if="showPopper" :class="{ 'active': showPopper }">
           <img src="/images/Exclamation.png" style="width: 150px; height: 150px;">
@@ -43,6 +43,10 @@
         this.students = await db.students
           .where({ section: this.sectionName, class: this.className })
           .toArray();
+      },
+      filterInput(event) {
+        const value = event.target.value;
+        this.newStudentName = value.replace(/[^a-zA-Z\s]/g, '');
       },
       async addStudent() {
         if (this.newStudentName.trim() !== '') {
