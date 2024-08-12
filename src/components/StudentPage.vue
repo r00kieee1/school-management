@@ -111,7 +111,7 @@ export default {
     async saveScores() {
       if (this.student) {
         await db.students.update(this.studentId, { subjects: this.results });
-        this.calculatePositions();
+        await this.calculatePositions(); 
       }
     },
     async calculatePositions() {
