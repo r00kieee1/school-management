@@ -1,4 +1,107 @@
 <template>
+  <div>
+    <h1>{{ sectionName }} - {{ className }} Students</h1>
+
+    <!-- Student List -->
+    <ul>
+      <li v-for="student in students" :key="student.id">
+        <span @click="goToStudent(student.id)" class="student-name">{{ student.fullName }}</span>
+        <button class="butn" @click="deleteStudent(student.id)">🗑️</button>
+        <button class="butn1" @click="viewProperties(student)">Properties</button>
+      </li>
+    </ul>
+
+    <!-- Add Student Button -->
+    <button class="butn1" @click="showForm = !showForm">+ Add Student</button>
+
+    <!-- Student Form -->
+    <div v-if="showForm" class="form-container">
+      <form @submit.prevent="addStudent">
+        <label for="fullName">Full Name:</label>
+        <input type="text" id="fullName" v-model="newStudent.fullName" placeholder="Enter Full Name" />
+
+        <label for="gender">Gender:</label>
+        <select id="gender" v-model="newStudent.gender">
+          <option value="" disabled>Select Gender</option>
+          <option value="Male">Male</option>
+          <option value="Female">Female</option>
+          <option value="Other">Other</option>
+        </select>
+
+        <label for="dob">DOB:</label>
+        <input type="date" id="dob" v-model="newStudent.dob" />
+
+        <button type="submit">Save</button>
+        <button type="button" @click="showForm = false">Cancel</button>
+      </form>
+    </div>
+
+    <!-- Properties Modal -->
+    <div v-if="showPropertiesModal" class="modal">
+      <h3>Student Details</h3>
+      <ul>
+        <li><strong>Full Name:</strong> {{ selectedStudent.fullName }}</li>
+        <li><strong>Gender:</strong> {{ selectedStudent.gender }}</li>
+        <li><strong>DOB:</strong> {{ selectedStudent.dob }}</li>
+      </ul>
+      <button @click="closePropertiesModal">Close</button>
+    </div>
+  </div>
+</template>
+
+<script>
+import db from "../db"; // Dexie database
+
+export default {
+  data() {
+    return {
+      sectionName: this.$route.params.sectionName,
+      className: this.$route.params.className,
+      students: [],
+      newStudent: { fullName: "", gender: "", dob: "" },
+      showForm: false,
+      showPropertiesModal: false,
+      selectedStudent: null,
+    };
+  },
+  created() {
+    this.getStudents();
+  },
+  methods: {
+    async getStudents() {
+      this.students = await db.students
+        .where({ section: this.sectionName, class: this.className })
+        .toArray();
+    },
+    async addStudent() {
+      await db.students.add({
+        ...this.newStudent,
+        section: this.sectionName,
+        class: this.className,
+      });
+      this.newStudent = { fullName: "", gender: "", dob: "" };
+      this.showForm = false;
+      this.getStudents();
+    },
+    async deleteStudent(id) {
+      await db.students.delete(id);
+      this.getStudents();
+    },
+    goToStudent(studentId) {
+      this.$router.push(`/student/report/${studentId}`);
+    },
+    viewProperties(student) {
+      this.selectedStudent = student;
+      this.showPropertiesModal = true;
+    },
+    closePropertiesModal() {
+      this.showPropertiesModal = false;
+    },
+  },
+};
+</script>
+
+<!-- <template>
     <div>
       <h1>{{ sectionName }} {{ className }} Students</h1>
       <ul>
@@ -205,4 +308,4 @@
   background-color: rgba(0, 0, 0, 0.5);
   z-index: 999;
 }
-  </style>
+  </style> -->
