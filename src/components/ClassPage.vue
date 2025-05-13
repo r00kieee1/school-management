@@ -31,6 +31,21 @@
         <label for="dob">DOB:</label>
         <input type="date" id="dob" v-model="newStudent.dob" />
 
+        <label for="mName">Mother's (maiden) Name:</label>
+        <input type="text" id="mName" v-model="newStudent.mName" placeholder="Enter Mother's Full Name" />
+
+        <label for="fName">Father's Full Name:</label>
+        <input type="text" id="fName" v-model="newStudent.fName" placeholder="Enter Father's Full Name" />
+
+        <label for="gName">Guardian's Full Name:</label>
+        <input type="text" id="gName" v-model="newStudent.gName" placeholder="Enter Guardian's Full Name" />
+
+        <label for="gNumber">Guardian's Phone Number:</label>
+        <input type="number" id="gNumber" v-model="newStudent.gNumber" placeholder="Enter Guardian's Phone Number" />
+
+        <label for="allergies">Allergies:</label>
+        <input type="text" id="allergies" v-model="newStudent.allergies" placeholder="Enter Student's Allergies(If Any)" />
+
         <button type="submit">Save</button>
         <button type="button" @click="showForm = false">Cancel</button>
       </form>
