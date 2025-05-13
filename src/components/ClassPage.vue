@@ -39,6 +39,12 @@
           <label><input type="radio" value="O" v-model="newStudent.bloodGroup" /> O</label>
         </div>
 
+        <label for="rhType">Blood(rh) Type</label>
+        <div>
+          <label><input type="radio" value="+" v-model="newStudent.rhType" /> Positive</label>
+          <label><input type="radio" value="-" v-model="newStudent.rhType" /> Negative</label>
+        </div>
+
         <label for="dob">DOB:</label>
         <input type="date" id="dob" v-model="newStudent.dob" />
 
