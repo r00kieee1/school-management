@@ -17,16 +17,27 @@
     <!-- Student Form -->
     <div v-if="showForm" class="form-container">
       <form @submit.prevent="addStudent">
+        <label for="passport">Upload Passport Photo (Max 5MB):</label>
+        <input type="file" id="passport" @change="handlePassportUpload" accept="image/*" />
+        <img v-if="passportPreview" :src="passportPreview" alt="Passport Preview" width="100" />
+        
         <label for="fullName">Full Name:</label>
         <input type="text" id="fullName" v-model="newStudent.fullName" placeholder="Enter Full Name" />
 
         <label for="gender">Gender:</label>
-        <select id="gender" v-model="newStudent.gender">
-          <option value="" disabled>Select Gender</option>
-          <option value="Male">Male</option>
-          <option value="Female">Female</option>
-          <option value="Other">Other</option>
-        </select>
+        <div>
+          <label><input type="radio" value="Male" v-model="newStudent.gender" /> Male</label>
+          <label><input type="radio" value="Female" v-model="newStudent.gender" /> Female</label>
+          <label><input type="radio" value="Other" v-model="newStudent.gender" /> Other</label>
+        </div>
+
+        <label for="bloodGroup">Blood Group:</label>
+        <div>
+          <label><input type="radio" value="A" v-model="newStudent.bloodGroup" /> A</label>
+          <label><input type="radio" value="B" v-model="newStudent.bloodGroup" /> B</label>
+          <label><input type="radio" value="AB" v-model="newStudent.bloodGroup" /> AB</label>
+          <label><input type="radio" value="O" v-model="newStudent.bloodGroup" /> O</label>
+        </div>
 
         <label for="dob">DOB:</label>
         <input type="date" id="dob" v-model="newStudent.dob" />
@@ -73,7 +84,7 @@ export default {
       sectionName: this.$route.params.sectionName,
       className: this.$route.params.className,
       students: [],
-      newStudent: { fullName: "", gender: "", dob: "" },
+      newStudent: { fullName: "", gender: "", dob: "", mName:"", fName:"", gName:"", gNumber:"" },
       showForm: false,
       showPropertiesModal: false,
       selectedStudent: null,
@@ -94,7 +105,7 @@ export default {
         section: this.sectionName,
         class: this.className,
       });
-      this.newStudent = { fullName: "", gender: "", dob: "" };
+      this.newStudent = { fullName: "", gender: "", dob: "", mName:"", fName:"", gName:"", gNumber:"" };
       this.showForm = false;
       this.getStudents();
     },
