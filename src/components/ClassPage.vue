@@ -20,6 +20,7 @@
         <label for="passport">Upload Passport Photo (Max 5MB):</label>
         <input type="file" id="passport" @change="handlePassportUpload" accept="image/*" />
         <img v-if="passportPreview" :src="passportPreview" alt="Passport Preview" width="100" />
+        <p v-if="passportError" class="error">{{ passportError }}</p>
         
         <label for="fullName">Full Name:</label>
         <input type="text" id="fullName" v-model="newStudent.fullName" placeholder="Enter Full Name" />
@@ -89,6 +90,7 @@ export default {
       className: this.$route.params.className,
       students: [],
       newStudent: { fullName: "", gender: "", dob: "", mName:"", fName:"", gName:"", gNumber:"", allergies:"", bloodGroup:"", passport: null },
+      passportError: "",
       showForm: false,
       showPropertiesModal: false,
       selectedStudent: null,
@@ -104,8 +106,22 @@ export default {
         .toArray();
     },
     async addStudent() {
+      if(
+        this.newStudent.passport &&
+        this.newStudent.passport.size > 5 * 1024 * 1024
+      ) {
+        this.passportError = "Passport must be less than 5MB.";
+        return;
+      }
+
+      let passportBase64 = "";
+      if (this.newStudent.passport) {
+        passportBase64 = await this.convertToBase64(this.newStudent.passport);
+      }
+
       await db.students.add({
         ...this.newStudent,
+        passport: passportBase64,
         section: this.sectionName,
         class: this.className,
       });
