@@ -125,9 +125,14 @@ export default {
         section: this.sectionName,
         class: this.className,
       });
-      this.newStudent = { fullName: "", gender: "", dob: "", mName:"", fName:"", gName:"", gNumber:"", allergies:"", bloodGroup:"", passport: null };
-      this.showForm = false;
+      this.resetForm();
       this.getStudents();
+    },
+
+    resetForm() {
+      this.newStudent = { fullName: "", gender: "", dob: "", mName:"", fName:"", gName:"", gNumber:"", allergies:"", bloodGroup:"", passport: null };
+      this.passportError = "";
+      this.showForm = false;
     },
     async deleteStudent(id) {
       await db.students.delete(id);
@@ -142,6 +147,16 @@ export default {
     },
     closePropertiesModal() {
       this.showPropertiesModal = false;
+    },
+    handlePassportUpload(event) {
+      const file = event.target.files[0];
+      if (file && file.size <= 5 * 1024 * 1024) {
+        this.newStudent.passport = file;
+        this.passportError = "";
+      } else {
+        this.newStudent.passport = null;
+        this.passportError = "File must be an image less than 5MB.";
+      }
     },
   },
 };
