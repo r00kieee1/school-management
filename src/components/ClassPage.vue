@@ -33,16 +33,14 @@
 
         <label for="bloodGroup">Blood Group:</label>
         <div>
-          <label><input type="radio" value="A" v-model="newStudent.bloodGroup" /> A</label>
-          <label><input type="radio" value="B" v-model="newStudent.bloodGroup" /> B</label>
-          <label><input type="radio" value="AB" v-model="newStudent.bloodGroup" /> AB</label>
-          <label><input type="radio" value="O" v-model="newStudent.bloodGroup" /> O</label>
-        </div>
-
-        <label for="rhType">Blood(rh) Type</label>
-        <div>
-          <label><input type="radio" value="+" v-model="newStudent.rhType" /> Positive</label>
-          <label><input type="radio" value="-" v-model="newStudent.rhType" /> Negative</label>
+          <label><input type="radio" value="A+" v-model="newStudent.bloodGroup" /> A+</label>
+          <label><input type="radio" value="A-" v-model="newStudent.bloodGroup" /> A-</label>
+          <label><input type="radio" value="B+" v-model="newStudent.bloodGroup" /> B+</label>
+          <label><input type="radio" value="B-" v-model="newStudent.bloodGroup" /> B-</label>
+          <label><input type="radio" value="AB+" v-model="newStudent.bloodGroup" /> AB+</label>
+          <label><input type="radio" value="AB-" v-model="newStudent.bloodGroup" /> AB-</label>
+          <label><input type="radio" value="O+" v-model="newStudent.bloodGroup" /> O+</label>
+          <label><input type="radio" value="O-" v-model="newStudent.bloodGroup" /> O-</label>
         </div>
 
         <label for="dob">DOB:</label>
@@ -90,7 +88,7 @@ export default {
       sectionName: this.$route.params.sectionName,
       className: this.$route.params.className,
       students: [],
-      newStudent: { fullName: "", gender: "", dob: "", mName:"", fName:"", gName:"", gNumber:"" },
+      newStudent: { fullName: "", gender: "", dob: "", mName:"", fName:"", gName:"", gNumber:"", allergies:"", bloodGroup:"", passport: null },
       showForm: false,
       showPropertiesModal: false,
       selectedStudent: null,
@@ -111,7 +109,7 @@ export default {
         section: this.sectionName,
         class: this.className,
       });
-      this.newStudent = { fullName: "", gender: "", dob: "", mName:"", fName:"", gName:"", gNumber:"" };
+      this.newStudent = { fullName: "", gender: "", dob: "", mName:"", fName:"", gName:"", gNumber:"", allergies:"", bloodGroup:"", passport: null };
       this.showForm = false;
       this.getStudents();
     },
