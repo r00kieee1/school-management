@@ -186,8 +186,9 @@ export default {
       this.$router.push(`/student/report/${studentId}`);
     },
     viewProperties(student) {
-      this.selectedStudent = student;
-      this.showPropertiesModal = true;
+      this.newStudent = { ...student };
+      this.passportPreview = student.passport || null;
+      this.showForm = true;
     },
     closePropertiesModal() {
       this.showPropertiesModal = false;
