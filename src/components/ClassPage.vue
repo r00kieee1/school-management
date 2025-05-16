@@ -12,7 +12,7 @@
     </ul>
 
     <!-- Add Student Button -->
-    <h2><button class="butn1" @click="showForm = !showForm">+ Add Student</button></h2>
+    <h2><button class="butn1" @click="showForm = true">+ Add Student</button></h2>
 
     <!-- Student Form -->
     <form v-if="showForm" @submit.prevent="addStudent">
