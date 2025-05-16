@@ -1,6 +1,6 @@
 <template>
   <div v-if="student">
-    <h1>{{ student.name }}</h1>
+    <h1>{{ student.fullName }}</h1>
     <table>
       <thead>
         <tr>
@@ -75,9 +75,11 @@ export default {
     async getStudentDetails() {
       this.student = await db.students.get(Number(this.studentId));
       if (this.student) {
-        this.results = this.student.subjects.length 
-          ? this.student.subjects 
-          : [{ subject: '', testMark: null, examMark: null, total: 0, grade: '', gradeColor: '' }];
+        const savedSubjects = Array.isArray(this.student.subjects) ? this.student.subjects : [];
+
+        this.results = savedSubjects.length
+        ? savedSubjects
+        : [{ subject: '', testMark: null, examMark: null, total: 0, grade: '', gradeColor: '' }];
       }
     },
     validateTestMark(index) {

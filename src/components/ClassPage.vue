@@ -12,7 +12,7 @@
     </ul>
 
     <!-- Add Student Button -->
-    <h2><button class="butn1" @click="showForm = !showForm">+ Add Student</button></h2>
+    <h2><button class="butn1" @click="showForm = true">+ Add Student</button></h2>
 
     <!-- Student Form -->
     <form v-if="showForm" @submit.prevent="addStudent">
@@ -186,8 +186,9 @@ export default {
       this.$router.push(`/student/report/${studentId}`);
     },
     viewProperties(student) {
-      this.selectedStudent = student;
-      this.showPropertiesModal = true;
+      this.newStudent = { ...student };
+      this.passportPreview = student.passport || null;
+      this.showForm = true;
     },
     closePropertiesModal() {
       this.showPropertiesModal = false;
