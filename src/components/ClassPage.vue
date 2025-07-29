@@ -15,8 +15,9 @@
     <h2><button class="butn1" @click="showForm = true">+ Add Student</button></h2>
 
     <!-- Student Form -->
-    <form v-if="showForm" @submit.prevent="addStudent">
-      <div class="form-grid">
+    <div v-if="showForm" class="form-container">
+      <form @submit.prevent="addStudent">
+        <div class="form-grid">
         <!-- Full Name -->
         <div class="form-group">
           <label for="fullName">Full Name:</label>
@@ -111,16 +112,17 @@
           <label for="passport">Passport Photo (Max 5MB):</label>
           <input type="file" id="passport" @change="handlePassportUpload" accept="image/*" />
           <div class="passport-upload-note">Only image files under 5MB are allowed.</div>
+          <div v-if="passportError" style="color: red; font-size: 13px;">{{ passportError }}</div>
           <img v-if="passportPreview" :src="passportPreview" alt="Preview" />
         </div>
-      </div>
-
-      <!-- Buttons -->
-      <div class="button-group">
-        <button type="submit">Save</button>
-        <button type="button" @click="showForm = false">Cancel</button>
-      </div>
-    </form>
+        </div>
+        <!-- Buttons -->
+        <div class="button-group">
+          <button type="submit">Save</button>
+          <button type="button" @click="closeForm">Cancel</button>
+        </div>
+      </form>
+    </div>
   </div>
 </template>
 
@@ -136,6 +138,7 @@ export default {
       newStudent: { fullName: "", gender: "", dob: "", mName:"", fName:"", gName:"", gNumber:"", allergies:"", bloodGroup:"", passport: null },
       passportError: "",
       showForm: false,
+      passportPreview: null,
       showPropertiesModal: false,
       selectedStudent: null,
     };
@@ -150,7 +153,7 @@ export default {
         .toArray();
     },
     async addStudent() {
-      if(
+      if (
         this.newStudent.passport &&
         this.newStudent.passport.size > 5 * 1024 * 1024
       ) {
@@ -159,8 +162,10 @@ export default {
       }
 
       let passportBase64 = "";
-      if (this.newStudent.passport) {
+      if (this.newStudent.passport instanceof File) {
         passportBase64 = await this.convertToBase64(this.newStudent.passport);
+      } else if (typeof this.newStudent.passport === 'string') {
+        passportBase64 = this.newStudent.passport;
       }
 
       await db.students.add({
@@ -176,7 +181,11 @@ export default {
     resetForm() {
       this.newStudent = { fullName: "", gender: "", dob: "", mName:"", fName:"", gName:"", gNumber:"", allergies:"", bloodGroup:"", passport: null };
       this.passportError = "";
+      this.passportPreview = null;
       this.showForm = false;
+    },
+    closeForm() {
+      this.resetForm();
     },
     async deleteStudent(id) {
       await db.students.delete(id);
@@ -198,8 +207,14 @@ export default {
       if (file && file.size <= 5 * 1024 * 1024) {
         this.newStudent.passport = file;
         this.passportError = "";
+        const reader = new FileReader();
+        reader.onload = e => {
+          this.passportPreview = e.target.result;
+        };
+        reader.readAsDataURL(file);
       } else {
         this.newStudent.passport = null;
+        this.passportPreview = null;
         this.passportError = "File must be an image less than 5MB.";
       }
     },
