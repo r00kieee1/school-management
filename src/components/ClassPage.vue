@@ -19,13 +19,13 @@
       <form @submit.prevent="addStudent">
         <div class="form-grid">
         <!-- Full Name -->
-        <div class="form-group">
+        <div class="form-group form-group-inline">
           <label for="fullName">Full Name:</label>
           <input type="text" id="fullName" v-model="newStudent.fullName" />
         </div>
 
         <!-- Date of Birth -->
-        <div class="form-group">
+        <div class="form-group form-group-inline">
           <label for="dob">Date of Birth:</label>
           <input type="date" id="dob" v-model="newStudent.dob" />
         </div>
@@ -324,6 +324,23 @@ export default {
 .form-group {
   display: flex;
   flex-direction: column;
+}
+
+.form-group-inline {
+  flex-direction: row !important;
+  align-items: center;
+  gap: 16px;
+}
+
+.form-group-inline label {
+  margin-bottom: 0;
+  min-width: 110px;
+  text-align: right;
+}
+
+.form-group-inline input {
+  margin-top: 0;
+  flex: 1;
 }
 
 .form-container label {
