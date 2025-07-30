@@ -6,8 +6,8 @@
     <ul>
       <li v-for="student in students" :key="student.id">
         <span @click="goToStudent(student.id)" class="student-name">{{ student.fullName }}</span>
-        <button class="butn" @click="deleteStudent(student.id)">🗑️</button>
         <button class="butn1" @click="viewProperties(student)">Properties</button>
+        <button class="butn" @click="deleteStudent(student.id)">🗑️</button>
       </li>
     </ul>
 
