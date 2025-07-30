@@ -19,13 +19,13 @@
       <form @submit.prevent="addStudent">
         <div class="form-grid">
         <!-- Full Name -->
-        <div class="form-group form-group-inline">
+        <div class="form-group form-group-inline" style="grid-column: span 2;">
           <label for="fullName">Full Name:</label>
           <input type="text" id="fullName" v-model="newStudent.fullName" />
         </div>
 
         <!-- Date of Birth -->
-        <div class="form-group form-group-inline">
+        <div class="form-group form-group-inline" style="grid-column: span 2;">
           <label for="dob">Date of Birth:</label>
           <input type="date" id="dob" v-model="newStudent.dob" />
         </div>
@@ -118,7 +118,12 @@
         </div>
         <!-- Buttons -->
         <div class="button-group">
-          <button type="submit">Save</button>
+          <button
+            v-if="!showPropertiesModal"
+            type="submit"
+          >
+            Save
+          </button>
           <button type="button" @click="closeForm">Cancel</button>
         </div>
       </form>
@@ -187,6 +192,7 @@ export default {
     },
     closeForm() {
       this.resetForm();
+      this.showPropertiesModal = false; // Reset modal state on close
     },
     async deleteStudent(id) {
       await db.students.delete(id);
@@ -199,6 +205,7 @@ export default {
       this.newStudent = { ...student };
       this.passportPreview = student.passport || null;
       this.showForm = true;
+      this.showPropertiesModal = true; // Add this line
     },
     closePropertiesModal() {
       this.showPropertiesModal = false;
