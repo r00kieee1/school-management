@@ -16,6 +16,15 @@
 
     <!-- Student Form -->
     <div v-if="showForm" class="form-container">
+      <div 
+        v-if="showPropertiesModal" 
+        class="close-x" 
+        @click="closeForm"
+        title="Close"
+      >
+        &times;
+      </div>
+
       <form @submit.prevent="addStudent">
         <div class="form-grid">
         <!-- Full Name -->
@@ -124,7 +133,14 @@
           >
             Save
           </button>
-          <button type="button" @click="closeForm">Cancel</button>
+          <!-- Only show Cancel if not in properties modal -->
+          <button 
+            v-if="!showPropertiesModal"
+            type="button" 
+            @click="closeForm"
+          >
+            Cancel
+          </button>
         </div>
       </form>
     </div>

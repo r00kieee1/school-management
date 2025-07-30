@@ -210,3 +210,19 @@ input {
   justify-content: center;
   grid-row: 1 / span 2;
 }
+
+.close-x {
+  position: absolute;
+  top: 2px;
+  right: 10px;
+  font-size: 2rem;
+  font-weight: bold;
+  color: #888;
+  cursor: pointer;
+  z-index: 10;
+  transition: color 0.2s;
+  user-select: none;
+}
+.close-x:hover {
+  color: #6AABD2;
+}
