@@ -6,8 +6,8 @@
     <ul>
       <li v-for="student in students" :key="student.id">
         <span @click="goToStudent(student.id)" class="student-name">{{ student.fullName }}</span>
-        <button class="butn1" @click="viewProperties(student)">Properties</button>
         <button class="butn" @click="deleteStudent(student.id)">🗑️</button>
+        <button class="butn1" @click="viewProperties(student)">Properties</button>
       </li>
     </ul>
 
@@ -16,15 +16,6 @@
 
     <!-- Student Form -->
     <div v-if="showForm" class="form-container">
-      <div 
-        v-if="showPropertiesModal" 
-        class="close-x" 
-        @click="closeForm"
-        title="Close"
-      >
-        &times;
-      </div>
-
       <form @submit.prevent="addStudent">
         <div class="form-grid">
         <!-- Full Name -->
@@ -127,20 +118,8 @@
         </div>
         <!-- Buttons -->
         <div class="button-group">
-          <button
-            v-if="!showPropertiesModal"
-            type="submit"
-          >
-            Save
-          </button>
-          <!-- Only show Cancel if not in properties modal -->
-          <button 
-            v-if="!showPropertiesModal"
-            type="button" 
-            @click="closeForm"
-          >
-            Cancel
-          </button>
+          <button type="submit">Save</button>
+          <button type="button" @click="closeForm">Cancel</button>
         </div>
       </form>
     </div>
@@ -208,7 +187,6 @@ export default {
     },
     closeForm() {
       this.resetForm();
-      this.showPropertiesModal = false; // Reset modal state on close
     },
     async deleteStudent(id) {
       await db.students.delete(id);
@@ -221,7 +199,6 @@ export default {
       this.newStudent = { ...student };
       this.passportPreview = student.passport || null;
       this.showForm = true;
-      this.showPropertiesModal = true; // Add this line
     },
     closePropertiesModal() {
       this.showPropertiesModal = false;
