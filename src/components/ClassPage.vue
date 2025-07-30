@@ -16,16 +16,25 @@
 
     <!-- Student Form -->
     <div v-if="showForm" class="form-container">
+      <div 
+        v-if="showPropertiesModal" 
+        class="close-x" 
+        @click="closeForm"
+        title="Close"
+      >
+        &times;
+      </div>
+
       <form @submit.prevent="addStudent">
         <div class="form-grid">
         <!-- Full Name -->
-        <div class="form-group">
+        <div class="form-group form-group-inline" style="grid-column: span 2;">
           <label for="fullName">Full Name:</label>
           <input type="text" id="fullName" v-model="newStudent.fullName" />
         </div>
 
         <!-- Date of Birth -->
-        <div class="form-group">
+        <div class="form-group form-group-inline" style="grid-column: span 2;">
           <label for="dob">Date of Birth:</label>
           <input type="date" id="dob" v-model="newStudent.dob" />
         </div>
@@ -118,8 +127,20 @@
         </div>
         <!-- Buttons -->
         <div class="button-group">
-          <button type="submit">Save</button>
-          <button type="button" @click="closeForm">Cancel</button>
+          <button
+            v-if="!showPropertiesModal"
+            type="submit"
+          >
+            Save
+          </button>
+          <!-- Only show Cancel if not in properties modal -->
+          <button 
+            v-if="!showPropertiesModal"
+            type="button" 
+            @click="closeForm"
+          >
+            Cancel
+          </button>
         </div>
       </form>
     </div>
@@ -127,7 +148,8 @@
 </template>
 
 <script>
-import db from "../db"; // Dexie database
+import db from "../db";
+import './ClassPage.css';
 
 export default {
   data() {
@@ -186,6 +208,7 @@ export default {
     },
     closeForm() {
       this.resetForm();
+      this.showPropertiesModal = false; // Reset modal state on close
     },
     async deleteStudent(id) {
       await db.students.delete(id);
@@ -198,6 +221,7 @@ export default {
       this.newStudent = { ...student };
       this.passportPreview = student.passport || null;
       this.showForm = true;
+      this.showPropertiesModal = true; // Add this line
     },
     closePropertiesModal() {
       this.showPropertiesModal = false;
@@ -229,194 +253,3 @@ export default {
   },
 };
 </script>
-  
-<style>
-  ul {
-    list-style-type: none;
-    padding: 0;
-  }
-  
-  li {
-    justify-content: space-between;
-    margin-bottom: 0.4rem;
-    font-size: medium;
-    font-weight: 500;
-    cursor: pointer;
-    display: flex;
-  }
-  
-  .butn {
-    background-color: #385E72;
-    color: white;
-    border: none;
-    padding: 0.2rem 0.6rem;
-    cursor: pointer;
-  }
-  
-  .butn1 {
-    background-color: #385E72;
-    color: white;
-    border: none;
-    border-radius: 0.8rem;
-    padding: 0.2rem 0.6rem;
-    cursor: pointer;
-    border-color: #6AABD2;
-    display: flex;
-    vertical-align: middle;
-    width: 15%;
-    height: 2 rem;
-    font: 300 16px/1.5 'Roboto', sans-serif;
-    transition: .3s;
-    position: absolute;
-    left: 10%;
-    justify-content: center;
-  }
-
-  .butn:hover {
-    background-color: rgb(196, 39, 39);
-  }
-  
-  .butn1:hover {
-    background-color: #6AABD2;
-  }
-
-  input {
-    margin-top: 20px;
-    padding: 5px;
-    left: 10%;
-    width: 60%;
-    border: 3px solid #e9e0e0;
-    font: 300 16px/1.5 'Roboto', sans-serif;
-    background: #ece8e8;
-    transition: border 0.3s linear;
-  }
-
-  .form-container {
-  max-width: 640px;
-  background: #f9fbfc;
-  border-radius: 12px;
-  position: absolute;
-  left: 50%;
-  top: 5%;
-  transform: translateX(-50%);
-  padding: 40px 30px;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.15);
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  color: #333;
-  z-index: 1000;
-  transition: all 0.3s ease-in-out;
-}
-
-.form-container h2 {
-  font-size: 28px;
-  font-weight: 600;
-  margin-bottom: 25px;
-  color: #2c3e50;
-  text-align: center;
-}
-
-.form-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 20px 20px;
-}
-
-.form-group {
-  display: flex;
-  flex-direction: column;
-}
-
-.form-container label {
-  margin-bottom: 6px;
-  font-size: 15px;
-  font-weight: 500;
-  color: #444;
-}
-
-.form-container input,
-.form-container select,
-.form-container textarea {
-  padding: 10px 14px;
-  font-size: 14px;
-  border: 1px solid #ccc;
-  border-radius: 6px;
-  background: #fff;
-  transition: border-color 0.3s ease;
-}
-
-.form-container input:focus,
-.form-container select:focus,
-.form-container textarea:focus {
-  border-color: #6AABD2;
-  outline: none;
-}
-
-/* Flex Radio Buttons */
-.radio-group {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.radio-option {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 14px;
-}
-
-/* Button styling */
-.form-container .button-group {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 30px;
-  gap: 15px;
-}
-
-.form-container button {
-  flex: 1;
-  padding: 12px;
-  background: #6AABD2;
-  color: white;
-  font-size: 16px;
-  font-weight: 500;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: background 0.3s ease;
-}
-
-.form-container button:hover {
-  background: #568fb8;
-}
-
-/* Passport preview styling */
-.form-container img {
-  width: 120px;
-  height: 120px;
-  margin: 0 auto 10px;
-  display: block;
-  border-radius: 50%;
-  object-fit: cover;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-  background-color: #e3eef5;
-}
-
-.passport-upload-note {
-  font-size: 13px;
-  color: #666;
-  margin-top: 5px;
-}
-
-
-.overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-color: rgba(0, 0, 0, 0.5);
-  z-index: 999;
-}
-</style>
