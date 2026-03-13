@@ -231,3 +231,36 @@ input {
 .close-x:hover {
   color: #6aabd2;
 }
+
+.field-error {
+  color: #d9534f;
+  font-size: 12px;
+  margin-top: 4px;
+}
+
+.input-error {
+  border-color: #d9534f !important;
+}
+
+.submit-error {
+  color: #d9534f;
+  font-size: 14px;
+  margin-top: 12px;
+  text-align: center;
+}
+
+.empty-state {
+  color: #888;
+  font-style: italic;
+  margin: 1rem 0;
+}
+
+.student-name {
+  cursor: pointer;
+  flex: 1;
+}
+
+.student-name:hover {
+  text-decoration: underline;
+  color: #385e72;
+}
