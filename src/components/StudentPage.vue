@@ -58,7 +58,7 @@ export default {
     return {
       sectionName: this.$route.params.sectionName,
       className: this.$route.params.className,
-      studentId: this.$route.params.studentId,
+      studentId: Number(this.$route.params.studentId),
       student: null,
       results: [],
       subjects: [
@@ -73,7 +73,7 @@ export default {
   },
   methods: {
     async getStudentDetails() {
-      this.student = await db.students.get(Number(this.studentId));
+      this.student = await db.students.get(this.studentId);
       if (this.student) {
         const savedSubjects = Array.isArray(this.student.subjects) ? this.student.subjects : [];
 
