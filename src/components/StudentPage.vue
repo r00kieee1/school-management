@@ -52,8 +52,11 @@
 
 <script>
 import db from '../db';
+import { validationMixin } from '../mixins/validationMixin';
+import { rankStudents } from '../utils/grading';
 
 export default {
+  mixins: [validationMixin],
   data() {
     return {
       sectionName: this.$route.params.sectionName,
@@ -82,45 +85,6 @@ export default {
         : [{ subject: '', testMark: null, examMark: null, total: 0, grade: '', gradeColor: '' }];
       }
     },
-    validateTestMark(index) {
-      if (this.results[index].testMark > 40) {
-        this.results[index].testMark = 40;
-      }
-      this.calculateTotalAndGrade(index);
-    },
-    validateExamMark(index) {
-      if (this.results[index].examMark > 60) {
-        this.results[index].examMark = 60;
-      }
-      this.calculateTotalAndGrade(index);
-    },
-    calculateTotalAndGrade(index) {
-      const result = this.results[index];
-      result.total = (result.testMark || 0) + (result.examMark || 0);
-
-      if (result.total < 40) {
-        result.grade = 'F';
-        result.gradeColor = 'red';
-      } else if (result.total < 45) {
-        result.grade = 'E';
-        result.gradeColor = 'orange';
-      } else if (result.total < 50) {
-        result.grade = 'D';
-        result.gradeColor = 'brown';
-      } else if (result.total < 60) {
-        result.grade = 'C';
-        result.gradeColor = 'yellow';
-      } else if (result.total < 70) {
-        result.grade = 'B';
-        result.gradeColor = 'lightgreen';
-      } else if (result.total < 95) {
-        result.grade = 'A';
-        result.gradeColor = 'green';
-      } else {
-        result.grade = 'A+';
-        result.gradeColor = 'purple';
-      }
-    },
     addRow() {
       if (this.results.length < 10) {
         this.results.push({ subject: '', testMark: null, examMark: null, total: 0, grade: '', gradeColor: '' });
@@ -143,19 +107,11 @@ export default {
       const students = await db.students
         .where({ section: this.sectionName, class: this.className })
         .toArray();
-      
-      students.forEach(student => {
-        student.totalScore = student.subjects.reduce((sum, subj) => sum + subj.total, 0);
-      });
-      
-      students.sort((a, b) => b.totalScore - a.totalScore);
-      
-      students.forEach((student, index) => {
-        student.position = index + 1;
-      });
-      
-      await Promise.all(students.map(student => 
-        db.students.update(student.id, { position: student.position })
+
+      const ranked = rankStudents(students);
+
+      await Promise.all(ranked.map(s =>
+        db.students.update(s.id, { position: s.position })
       ));
     }
   }
