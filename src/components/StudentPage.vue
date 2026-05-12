@@ -59,9 +59,6 @@ export default {
   mixins: [validationMixin],
   data() {
     return {
-      sectionName: this.$route.params.sectionName,
-      className: this.$route.params.className,
-      studentId: Number(this.$route.params.studentId),
       student: null,
       results: [],
       subjects: [
@@ -71,11 +68,23 @@ export default {
       ]
     };
   },
+  computed: {
+    sectionName() { return this.$route.params.sectionName; },
+    className() { return this.$route.params.className; },
+    studentId() { return Number(this.$route.params.studentId); },
+  },
   async created() {
     await this.getStudentDetails();
   },
+  watch: {
+    studentId: {
+      handler() { this.getStudentDetails(); },
+    },
+  },
   methods: {
     async getStudentDetails() {
+      this.student = null;
+      this.results = [];
       this.student = await db.students.get(this.studentId);
       if (this.student) {
         const savedSubjects = Array.isArray(this.student.subjects) ? this.student.subjects : [];
