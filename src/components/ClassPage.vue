@@ -129,6 +129,7 @@
 <script>
 import db from "../db";
 import './ClassPage.css';
+import { rankStudents } from '../utils/grading';
 
 const emptyStudent = () => ({
   fullName: "", gender: "", dob: "", mName: "", fName: "",
@@ -236,10 +237,21 @@ export default {
       if (!confirm("Are you sure you want to delete this student? This cannot be undone.")) return;
       try {
         await db.students.delete(id);
+        await this.recalculateRanks();
         await this.getStudents();
       } catch (err) {
         console.error("Failed to delete student:", err);
       }
+    },
+
+    async recalculateRanks() {
+      const students = await db.students
+        .where({ section: this.sectionName, class: this.className })
+        .toArray();
+      const ranked = rankStudents(students);
+      await Promise.all(ranked.map(s =>
+        db.students.update(s.id, { position: s.position })
+      ));
     },
 
     goToStudent(studentId) {

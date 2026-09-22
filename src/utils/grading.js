@@ -6,7 +6,7 @@ export const MAX_EXAM_MARK = 60;
 
 export function clampMark(mark, max) {
   if (mark === null || mark === undefined || Number.isNaN(mark)) return mark;
-  return mark > max ? max : mark;
+  return Math.max(0, Math.min(mark, max));
 }
 
 export function gradeFor(total) {

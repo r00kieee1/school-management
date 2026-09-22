@@ -127,7 +127,7 @@ export default {
 };
 </script>
 
-<style>
+<style scoped>
 table {
   width: 100%;
   border-collapse: collapse;
