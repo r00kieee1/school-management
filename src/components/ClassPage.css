@@ -52,16 +52,6 @@ li {
   background-color: #6aabd2;
 }
 
-input {
-  margin-top: 20px;
-  padding: 5px;
-  left: 10%;
-  width: 60%;
-  border: 3px solid #e9e0e0;
-  font: 300 16px/1.5 'Roboto', sans-serif;
-  background: #ece8e8;
-  transition: border 0.3s linear;
-}
 
 .form-container {
   max-width: 640px;
