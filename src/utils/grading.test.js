@@ -13,6 +13,12 @@ describe('clampMark', () => {
     expect(clampMark(999, MAX_EXAM_MARK)).toBe(MAX_EXAM_MARK);
   });
 
+  it('clamps negative marks to 0', () => {
+    expect(clampMark(-1, MAX_TEST_MARK)).toBe(0);
+    expect(clampMark(-100, MAX_EXAM_MARK)).toBe(0);
+    expect(clampMark(-0.5, MAX_TEST_MARK)).toBe(0);
+  });
+
   it('passes through null/undefined/NaN untouched', () => {
     expect(clampMark(null, MAX_TEST_MARK)).toBeNull();
     expect(clampMark(undefined, MAX_TEST_MARK)).toBeUndefined();
