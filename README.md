@@ -1,41 +1,24 @@
 # school-management
 
-A local-first school management app (Vue 3 + Vite, data stored client-side in IndexedDB via Dexie). No backend or login required.
-
 ## Project setup
 ```
 npm install
 ```
 
-### Compile and hot-reload for development
+### Compiles and hot-reloads for development
 ```
-npm run dev
+npm run serve
 ```
 
-### Compile and minify for production
+### Compiles and minifies for production
 ```
 npm run build
 ```
 
-### Preview the production build locally
-```
-npm run preview
-```
-
-### Run unit tests
-```
-npm run test
-```
-
-### Run unit tests in watch mode
-```
-npm run test:watch
-```
-
-### Lint files
+### Lints and fixes files
 ```
 npm run lint
 ```
 
 ### Customize configuration
-See the [Vite configuration reference](https://vite.dev/config/).
+See [Configuration Reference](https://cli.vuejs.org/config/).
