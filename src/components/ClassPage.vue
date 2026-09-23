@@ -1,26 +1,140 @@
 <template>
-  <div>
-    <h1>{{ className }} Students</h1>
+  <div class="page">
+    <div class="class-header">
+      <div>
+        <h1 class="page-title">{{ className }} Students</h1>
+        <p class="class-subtitle">{{ sectionName }} Section &bull; {{ students.length }} Enrolled Students</p>
+      </div>
+      <button class="btn-primary" @click="openAddForm">+ Add Student</button>
+    </div>
 
-    <!-- Student List -->
-    <ul>
-      <li v-for="student in students" :key="student.id">
-        <span @click="goToStudent(student.id)" class="student-name">{{ student.fullName }}</span>
-        <button class="butn" @click="deleteStudent(student.id)">🗑️</button>
-        <button class="butn1" @click="viewProperties(student)">Properties</button>
-      </li>
-    </ul>
+    <!-- Controls Toolbar (Search, Filter, Sort, View Toggle) -->
+    <div class="toolbar-card" v-if="students.length > 0">
+      <div class="search-box">
+        <span class="search-icon" aria-hidden="true">🔍</span>
+        <input
+          type="text"
+          v-model="searchQuery"
+          placeholder="Search students by name, gender, or blood group..."
+          class="search-input"
+          aria-label="Search students"
+        />
+        <button
+          v-if="searchQuery"
+          class="clear-search-btn"
+          @click="searchQuery = ''"
+          aria-label="Clear search"
+        >
+          &times;
+        </button>
+      </div>
+
+      <div class="filter-controls">
+        <div class="select-group">
+          <label for="sort-select" class="control-label">Sort by:</label>
+          <select id="sort-select" v-model="sortBy" class="control-select">
+            <option value="name-asc">Name (A → Z)</option>
+            <option value="name-desc">Name (Z → A)</option>
+            <option value="rank-asc">Class Rank (1st → Last)</option>
+            <option value="gender">Gender</option>
+          </select>
+        </div>
+
+        <div class="view-toggle" role="group" aria-label="View mode">
+          <button
+            class="toggle-btn"
+            :class="{ active: viewMode === 'list' }"
+            @click="viewMode = 'list'"
+            title="List View"
+            aria-label="List View"
+          >
+            ☰ List
+          </button>
+          <button
+            class="toggle-btn"
+            :class="{ active: viewMode === 'grid' }"
+            @click="viewMode = 'grid'"
+            title="Grid View"
+            aria-label="Grid View"
+          >
+            ⊞ Grid
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Student List View -->
+    <div v-if="viewMode === 'list' && filteredStudents.length > 0" class="student-list-container">
+      <ul class="student-list">
+        <li v-for="student in filteredStudents" :key="student.id" class="student-list-item">
+          <div class="student-item-main" @click="goToStudent(student.id)">
+            <div class="student-thumb">
+              <img v-if="student.passport" :src="student.passport" :alt="student.fullName" />
+              <div v-else class="thumb-placeholder">{{ getInitials(student.fullName) }}</div>
+            </div>
+            <div class="student-item-info">
+              <span class="student-name">{{ student.fullName }}</span>
+              <div class="student-meta-mini">
+                <span v-if="student.position" class="rank-mini">#{{ student.position }}</span>
+                <span v-if="student.gender" class="tag-mini">{{ student.gender }}</span>
+                <span v-if="student.bloodGroup" class="tag-mini">🩸 {{ student.bloodGroup }}</span>
+              </div>
+            </div>
+          </div>
+          <div class="student-actions">
+            <button class="butn1" @click.stop="viewProperties(student)" title="Edit Properties">Properties</button>
+            <button class="butn" @click.stop="deleteStudent(student.id)" title="Delete Student">🗑️</button>
+          </div>
+        </li>
+      </ul>
+    </div>
+
+    <!-- Student Grid View -->
+    <div v-else-if="viewMode === 'grid' && filteredStudents.length > 0" class="student-grid">
+      <div
+        v-for="student in filteredStudents"
+        :key="student.id"
+        class="student-grid-card"
+        @click="goToStudent(student.id)"
+      >
+        <div class="grid-card-header">
+          <div class="grid-avatar">
+            <img v-if="student.passport" :src="student.passport" :alt="student.fullName" />
+            <div v-else class="grid-placeholder">{{ getInitials(student.fullName) }}</div>
+          </div>
+          <span v-if="student.position" class="rank-badge">🏆 #{{ student.position }}</span>
+        </div>
+
+        <h3 class="grid-student-name">{{ student.fullName }}</h3>
+
+        <div class="grid-tags">
+          <span v-if="student.gender" class="grid-tag">{{ student.gender }}</span>
+          <span v-if="student.bloodGroup" class="grid-tag">🩸 {{ student.bloodGroup }}</span>
+        </div>
+
+        <div class="grid-actions" @click.stop>
+          <button class="btn-grid-edit" @click="viewProperties(student)">Properties</button>
+          <button class="btn-grid-delete" @click="deleteStudent(student.id)" title="Delete">🗑️</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Empty Search Results State -->
+    <div v-else-if="students.length > 0 && filteredStudents.length === 0" class="no-results-card">
+      <p>No students match "<strong>{{ searchQuery }}</strong>"</p>
+      <button class="btn-secondary" @click="searchQuery = ''">Clear Search</button>
+    </div>
 
     <!-- Empty State -->
-    <p v-if="students.length === 0" class="empty-state">No students in this class yet.</p>
-
-    <!-- Add Student Button -->
-    <h2><button class="butn1" @click="openAddForm">+ Add Student</button></h2>
+    <div v-else class="empty-state-card">
+      <p class="empty-state-msg">No students enrolled in {{ className }} yet.</p>
+      <button class="btn-primary" @click="openAddForm">+ Add First Student</button>
+    </div>
 
     <!-- Overlay -->
     <div v-if="showForm" class="overlay" @click="closeForm"></div>
 
-    <!-- Student Form -->
+    <!-- Student Form Modal -->
     <div v-if="showForm" class="form-container">
       <span class="close-x" @click="closeForm">&times;</span>
       <h2>{{ editingStudentId ? 'Edit Student' : 'Add Student' }}</h2>
@@ -137,6 +251,7 @@ const emptyStudent = () => ({
 });
 
 export default {
+  name: 'ClassPage',
   data() {
     return {
       sectionName: this.$route.params.sectionName,
@@ -149,12 +264,58 @@ export default {
       editingStudentId: null,
       formErrors: {},
       submitError: "",
+      searchQuery: "",
+      sortBy: "name-asc",
+      viewMode: "list",
     };
+  },
+  computed: {
+    filteredStudents() {
+      let result = [...this.students];
+
+      // Filter by search query
+      if (this.searchQuery.trim()) {
+        const query = this.searchQuery.toLowerCase().trim();
+        result = result.filter(student => {
+          const nameMatch = student.fullName && student.fullName.toLowerCase().includes(query);
+          const genderMatch = student.gender && student.gender.toLowerCase().includes(query);
+          const bloodMatch = student.bloodGroup && student.bloodGroup.toLowerCase().includes(query);
+          return nameMatch || genderMatch || bloodMatch;
+        });
+      }
+
+      // Sort
+      result.sort((a, b) => {
+        if (this.sortBy === 'name-asc') {
+          return (a.fullName || '').localeCompare(b.fullName || '');
+        } else if (this.sortBy === 'name-desc') {
+          return (b.fullName || '').localeCompare(a.fullName || '');
+        } else if (this.sortBy === 'rank-asc') {
+          return (a.position || 9999) - (b.position || 9999);
+        } else if (this.sortBy === 'gender') {
+          return (a.gender || '').localeCompare(b.gender || '');
+        }
+        return 0;
+      });
+
+      return result;
+    }
   },
   created() {
     this.getStudents();
   },
   methods: {
+    getInitials(name) {
+      if (!name) return '?';
+      return name
+        .split(' ')
+        .filter(Boolean)
+        .map(n => n[0])
+        .slice(0, 2)
+        .join('')
+        .toUpperCase();
+    },
+
     async getStudents() {
       try {
         this.students = await db.students
