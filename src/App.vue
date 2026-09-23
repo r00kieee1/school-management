@@ -1,17 +1,19 @@
 <template>
   <div id="app">
-    <header>
-      <h1 class="big">School Management System</h1>
-      <nav>
-        <router-link to="/" class="home-link">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M12 3L2 12h3v8h6v-5h2v5h6v-8h3L12 3z" fill="currentColor"/>
-          </svg>
-        </router-link>
-      </nav>
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="header-brand">
+          <router-link to="/" class="brand-link" aria-label="Go to Home">
+            <svg class="brand-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M12 3L2 12h3v8h6v-5h2v5h6v-8h3L12 3z" fill="currentColor"/>
+            </svg>
+          </router-link>
+          <h1 class="brand-title">School Management System</h1>
+        </div>
+      </div>
     </header>
 
-    <main>
+    <main class="app-main">
       <router-view></router-view>
     </main>
   </div>
@@ -23,38 +25,57 @@ export default {
 }
 </script>
 
-<style>
+<style scoped>
 #app {
-  font-family: Avenir, Helvetica, Arial, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  text-align: center;
-  color: #385E72;
-  margin-top: 1px;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
 }
 
-header {
-  background-color: #6AABD2;
-  padding: 20px;
-  color: white;
+.app-header {
+  background: linear-gradient(135deg, var(--color-secondary) 0%, #1E3A5F 100%);
+  box-shadow: var(--shadow-md);
+  position: sticky;
+  top: 0;
+  z-index: 100;
 }
 
-nav a {
-  font-weight: bolder;
-  color: white;
-  margin: 0 10px;
+.header-inner {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-4);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.header-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.brand-link {
+  color: rgba(255,255,255,0.75);
+  display: flex;
+  align-items: center;
+  transition: color var(--transition-fast);
   text-decoration: none;
 }
+.brand-link:hover { color: #FFFFFF; text-decoration: none; }
 
-.big {
-  font-size: 45px;
+.brand-icon {
+  flex-shrink: 0;
 }
 
-nav a.router-link-exact-active {
-  text-decoration: underline;
+.brand-title {
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+  color: #FFFFFF;
+  letter-spacing: -0.02em;
 }
 
-main {
-  margin-top: 20px;
+.app-main {
+  flex: 1;
 }
 </style>
