@@ -257,6 +257,7 @@ import db from "../db";
 import './ClassPage.css';
 import { rankStudents } from '../utils/grading';
 import { showToast } from '../utils/toast';
+import { compressImage } from '../utils/imageUtils';
 import ConfirmDialog from './ui/ConfirmDialog.vue';
 
 const emptyStudent = () => ({
@@ -362,13 +363,7 @@ export default {
 
       this.submitError = "";
 
-      let passportBase64 = "";
-      if (this.newStudent.passport instanceof File) {
-        passportBase64 = await this.convertToBase64(this.newStudent.passport);
-      } else if (typeof this.newStudent.passport === 'string') {
-        passportBase64 = this.newStudent.passport;
-      }
-
+      const passportBase64 = typeof this.newStudent.passport === 'string' ? this.newStudent.passport : "";
       const isEditing = Boolean(this.editingStudentId);
       const studentData = {
         ...this.newStudent,
@@ -464,30 +459,27 @@ export default {
       this.showForm = true;
     },
 
-    handlePassportUpload(event) {
+    async handlePassportUpload(event) {
       const file = event.target.files[0];
-      if (file && file.size <= 5 * 1024 * 1024) {
-        this.newStudent.passport = file;
+      if (file && file.type && file.type.startsWith('image/')) {
+        if (file.size > 5 * 1024 * 1024) {
+          this.passportError = "File must be an image less than 5MB.";
+          return;
+        }
         this.passportError = "";
-        const reader = new FileReader();
-        reader.onload = e => {
-          this.passportPreview = e.target.result;
-        };
-        reader.readAsDataURL(file);
-      } else {
+        try {
+          const compressed = await compressImage(file, 300, 300, 0.8);
+          this.newStudent.passport = compressed;
+          this.passportPreview = compressed;
+        } catch (err) {
+          console.error("Failed to process image:", err);
+          this.passportError = "Failed to process image. Please try another file.";
+        }
+      } else if (file) {
         this.newStudent.passport = null;
         this.passportPreview = null;
         this.passportError = "File must be an image less than 5MB.";
       }
-    },
-
-    convertToBase64(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.readAsDataURL(file);
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = error => reject(error);
-      });
     },
   },
 };
