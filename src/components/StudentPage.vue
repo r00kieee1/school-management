@@ -66,6 +66,7 @@ import db from '../db';
 import { validationMixin } from '../mixins/validationMixin';
 import { rankStudents } from '../utils/grading';
 import { showToast } from '../utils/toast';
+import { getSubjectsForSection } from '../utils/subjects';
 import GradeBadge from './ui/GradeBadge.vue';
 import StudentProfileCard from './ui/StudentProfileCard.vue';
 
@@ -79,18 +80,16 @@ export default {
   data() {
     return {
       student: null,
-      results: [],
-      subjects: [
-        'Pre-Maths', 'Letter Readiness', 'Science', 'Social Studies',
-        'Physical Education', 'Art', 'Number Readiness', 'Picture Talk',
-        'Colouring', 'Hand Writing'
-      ]
+      results: []
     };
   },
   computed: {
     sectionName() { return this.$route.params.sectionName; },
     className() { return this.$route.params.className; },
     studentId() { return Number(this.$route.params.studentId); },
+    subjects() {
+      return getSubjectsForSection(this.sectionName);
+    }
   },
   async created() {
     await this.getStudentDetails();
