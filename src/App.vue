@@ -17,16 +17,20 @@
     <main class="app-main">
       <router-view></router-view>
     </main>
+
+    <ToastNotification />
   </div>
 </template>
 
 <script>
 import Breadcrumb from './components/ui/Breadcrumb.vue';
+import ToastNotification from './components/ui/ToastNotification.vue';
 
 export default {
   name: 'App',
   components: {
-    Breadcrumb
+    Breadcrumb,
+    ToastNotification
   },
   computed: {
     breadcrumbs() {
