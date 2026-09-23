@@ -38,7 +38,7 @@
             />
           </td>
           <td>{{ result.total }}</td>
-          <td :style="{ color: result.gradeColor }">{{ result.grade }}</td>
+          <td><GradeBadge :grade="result.grade" /></td>
         </tr>
       </tbody>
     </table>
@@ -54,8 +54,13 @@
 import db from '../db';
 import { validationMixin } from '../mixins/validationMixin';
 import { rankStudents } from '../utils/grading';
+import GradeBadge from './ui/GradeBadge.vue';
 
 export default {
+  name: 'StudentPage',
+  components: {
+    GradeBadge
+  },
   mixins: [validationMixin],
   data() {
     return {
