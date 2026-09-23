@@ -27,60 +27,64 @@
   </div>
 </template>
 
-<script>
+<script setup lang="ts">
+import { computed } from 'vue';
+import { useRoute } from 'vue-router';
 import Breadcrumb from './components/ui/Breadcrumb.vue';
 import ToastNotification from './components/ui/ToastNotification.vue';
 
-export default {
-  name: 'App',
-  components: {
-    Breadcrumb,
-    ToastNotification
-  },
-  computed: {
-    breadcrumbs() {
-      const crumbs = [{ label: 'Home', to: '/' }];
-      const { path, params } = this.$route;
-
-      if (path === '/') {
-        return crumbs;
-      }
-
-      if (path === '/settings') {
-        crumbs.push({ label: 'Settings' });
-        return crumbs;
-      }
-
-      if (params.sectionName) {
-        const secTo = params.className || params.studentId ? `/section/${params.sectionName}` : null;
-        crumbs.push({
-          label: params.sectionName,
-          to: secTo
-        });
-      }
-
-      if (params.className) {
-        const classTo = params.studentId ? `/class/${params.sectionName}/${params.className}` : null;
-        crumbs.push({
-          label: params.className,
-          to: classTo
-        });
-      }
-
-      if (params.studentId) {
-        crumbs.push({
-          label: 'Student Details'
-        });
-      }
-
-      if (crumbs.length === 1 && path !== '/') {
-        crumbs.push({ label: 'Page' });
-      }
-
-      return crumbs;
-    }
-  }
+interface BreadcrumbItem {
+  label: string;
+  to?: string | null;
 }
+
+const route = useRoute();
+
+const breadcrumbs = computed<BreadcrumbItem[]>(() => {
+  const crumbs: BreadcrumbItem[] = [{ label: 'Home', to: '/' }];
+  const { path, params } = route;
+
+  if (path === '/') {
+    return crumbs;
+  }
+
+  if (path === '/settings') {
+    crumbs.push({ label: 'Settings' });
+    return crumbs;
+  }
+
+  const sectionName = params.sectionName as string | undefined;
+  const className = params.className as string | undefined;
+  const studentId = params.studentId as string | undefined;
+
+  if (sectionName) {
+    const secTo = className || studentId ? `/section/${sectionName}` : null;
+    crumbs.push({
+      label: sectionName,
+      to: secTo
+    });
+  }
+
+  if (className) {
+    const classTo = studentId ? `/class/${sectionName}/${className}` : null;
+    crumbs.push({
+      label: className,
+      to: classTo
+    });
+  }
+
+  if (studentId) {
+    crumbs.push({
+      label: 'Student Details'
+    });
+  }
+
+  if (crumbs.length === 1 && path !== '/') {
+    crumbs.push({ label: 'Page' });
+  }
+
+  return crumbs;
+});
 </script>
 
 <style scoped>

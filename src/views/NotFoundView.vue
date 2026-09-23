@@ -15,10 +15,8 @@
   </div>
 </template>
 
-<script>
-export default {
-  name: 'NotFoundView'
-}
+<script setup lang="ts">
+// 404 Not Found View
 </script>
 
 <style scoped>

@@ -69,51 +69,55 @@
   </div>
 </template>
 
-<script>
+<script setup lang="ts">
+import { ref, reactive, computed, onMounted } from 'vue';
+import { useRouter } from 'vue-router';
 import db from '../db';
 
-export default {
-  name: 'HomePage',
-  data() {
-    return {
-      totalStudents: 0,
-      sectionStudentCounts: {
-        Nursery: 0,
-        Primary: 0,
-        Secondary: 0
-      },
-      sections: [
-        { name: 'Nursery', icon: '🌱', classesCount: 3 },
-        { name: 'Primary', icon: '📚', classesCount: 5 },
-        { name: 'Secondary', icon: '🎓', classesCount: 6 }
-      ]
-    };
-  },
-  computed: {
-    totalClasses() {
-      return this.sections.reduce((sum, sec) => sum + sec.classesCount, 0);
-    }
-  },
-  async created() {
-    await this.fetchStats();
-  },
-  methods: {
-    async fetchStats() {
-      try {
-        this.totalStudents = await db.students.count();
+interface SectionInfo {
+  name: string;
+  icon: string;
+  classesCount: number;
+}
 
-        for (const section of this.sections) {
-          const count = await db.students.where('section').equals(section.name).count();
-          this.sectionStudentCounts[section.name] = count;
-        }
-      } catch (err) {
-        console.error('Failed to load dashboard statistics:', err);
-      }
-    },
-    goToSection(sectionName) {
-      this.$router.push(`/section/${sectionName}`);
+const router = useRouter();
+
+const totalStudents = ref<number>(0);
+const sectionStudentCounts = reactive<Record<string, number>>({
+  Nursery: 0,
+  Primary: 0,
+  Secondary: 0
+});
+
+const sections: SectionInfo[] = [
+  { name: 'Nursery', icon: '🌱', classesCount: 3 },
+  { name: 'Primary', icon: '📚', classesCount: 5 },
+  { name: 'Secondary', icon: '🎓', classesCount: 6 }
+];
+
+const totalClasses = computed<number>(() => {
+  return sections.reduce((sum, sec) => sum + sec.classesCount, 0);
+});
+
+onMounted(async () => {
+  await fetchStats();
+});
+
+async function fetchStats(): Promise<void> {
+  try {
+    totalStudents.value = await (db as any).students.count();
+
+    for (const section of sections) {
+      const count = await (db as any).students.where('section').equals(section.name).count();
+      sectionStudentCounts[section.name] = count;
     }
+  } catch (err) {
+    console.error('Failed to load dashboard statistics:', err);
   }
+}
+
+function goToSection(sectionName: string): void {
+  router.push(`/section/${sectionName}`);
 }
 </script>
 

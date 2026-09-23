@@ -17,31 +17,31 @@
   </div>
 </template>
 
-<script>
-export default {
-  name: 'SectionPage',
-  data() {
-    return {
-      sectionName: this.$route.params.sectionName,
-      classes: []
-    }
-  },
-  created() {
-    this.getClasses();
-  },
-  methods: {
-    getClasses() {
-      const sectionClasses = {
-        Nursery: ['Pre-Nursery', 'Nursery 1', 'Nursery 2'],
-        Primary: ['Primary 1', 'Primary 2', 'Primary 3', 'Primary 4', 'Primary 5'],
-        Secondary: ['JSS-1', 'JSS-2', 'JSS-3', 'SS-1', 'SS-2', 'SS-3']
-      };
-      this.classes = sectionClasses[this.sectionName] || [];
-    },
-    goToClass(className) {
-      this.$router.push(`/class/${this.sectionName}/${className}`);
-    }
-  }
+<script setup lang="ts">
+import { ref, onMounted } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+
+const route = useRoute();
+const router = useRouter();
+
+const sectionName = ref<string>((route.params.sectionName as string) || '');
+const classes = ref<string[]>([]);
+
+onMounted(() => {
+  getClasses();
+});
+
+function getClasses(): void {
+  const sectionClasses: Record<string, string[]> = {
+    Nursery: ['Pre-Nursery', 'Nursery 1', 'Nursery 2'],
+    Primary: ['Primary 1', 'Primary 2', 'Primary 3', 'Primary 4', 'Primary 5'],
+    Secondary: ['JSS-1', 'JSS-2', 'JSS-3', 'SS-1', 'SS-2', 'SS-3']
+  };
+  classes.value = sectionClasses[sectionName.value] || [];
+}
+
+function goToClass(className: string): void {
+  router.push(`/class/${sectionName.value}/${className}`);
 }
 </script>
 

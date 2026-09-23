@@ -1,4 +1,4 @@
-export const NURSERY_SUBJECTS = [
+export const NURSERY_SUBJECTS: string[] = [
   'Pre-Maths',
   'Letter Readiness',
   'Science',
@@ -11,7 +11,7 @@ export const NURSERY_SUBJECTS = [
   'Hand Writing'
 ];
 
-export const PRIMARY_SUBJECTS = [
+export const PRIMARY_SUBJECTS: string[] = [
   'Mathematics',
   'English Language',
   'Basic Science',
@@ -24,7 +24,7 @@ export const PRIMARY_SUBJECTS = [
   'Home Economics'
 ];
 
-export const SECONDARY_SUBJECTS = [
+export const SECONDARY_SUBJECTS: string[] = [
   'Mathematics',
   'English Language',
   'Biology',
@@ -40,7 +40,7 @@ export const SECONDARY_SUBJECTS = [
   'Computer Studies'
 ];
 
-export function getSubjectsForSection(sectionName) {
+export function getSubjectsForSection(sectionName?: string | null): string[] {
   if (!sectionName) return NURSERY_SUBJECTS;
 
   const normalized = sectionName.trim().toLowerCase();

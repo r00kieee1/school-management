@@ -29,17 +29,21 @@
   </nav>
 </template>
 
-<script>
-export default {
-  name: 'AppBreadcrumb',
-  props: {
-    crumbs: {
-      type: Array,
-      required: true,
-      default: () => []
-    }
-  }
+<script setup lang="ts">
+defineOptions({
+  name: 'AppBreadcrumb'
+});
+
+export interface BreadcrumbItem {
+  label: string;
+  to?: string | null;
 }
+
+withDefaults(defineProps<{
+  crumbs: BreadcrumbItem[];
+}>(), {
+  crumbs: () => []
+});
 </script>
 
 <style scoped>

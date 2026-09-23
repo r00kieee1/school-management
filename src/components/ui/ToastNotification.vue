@@ -1,38 +1,28 @@
 <template>
   <Transition name="toast-slide">
     <div
-      v-if="state.visible"
+      v-if="toastState.visible"
       class="toast-notification"
-      :class="`toast-${state.type}`"
+      :class="`toast-${toastState.type}`"
       role="status"
       aria-live="polite"
     >
       <div class="toast-icon">
-        <span v-if="state.type === 'success'" aria-hidden="true">✓</span>
-        <span v-else-if="state.type === 'error'" aria-hidden="true">✕</span>
+        <span v-if="toastState.type === 'success'" aria-hidden="true">✓</span>
+        <span v-else-if="toastState.type === 'error'" aria-hidden="true">✕</span>
         <span v-else aria-hidden="true">ℹ</span>
       </div>
-      <div class="toast-message">{{ state.message }}</div>
+      <div class="toast-message">{{ toastState.message }}</div>
       <button class="toast-close" @click="dismiss" aria-label="Close notification">&times;</button>
     </div>
   </Transition>
 </template>
 
-<script>
+<script setup lang="ts">
 import { toastState, hideToast } from '../../utils/toast';
 
-export default {
-  name: 'ToastNotification',
-  computed: {
-    state() {
-      return toastState;
-    }
-  },
-  methods: {
-    dismiss() {
-      hideToast();
-    }
-  }
+function dismiss(): void {
+  hideToast();
 }
 </script>
 

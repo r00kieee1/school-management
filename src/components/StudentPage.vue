@@ -38,7 +38,7 @@
               <input 
                 type="number" 
                 v-model.number="result.testMark" 
-                @input="validateTestMark(index)" 
+                @input="handleTestInput(index)" 
                 placeholder="Test Mark" 
                 :disabled="!result.subject" 
               />
@@ -47,7 +47,7 @@
               <input 
                 type="number" 
                 v-model.number="result.examMark" 
-                @input="validateExamMark(index)" 
+                @input="handleExamInput(index)" 
                 placeholder="Exam Mark" 
                 :disabled="!result.subject" 
               />
@@ -90,119 +90,128 @@
   </div>
 </template>
 
-<script>
+<script setup lang="ts">
+import { ref, computed, onMounted, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import db from '../db';
-import { validationMixin } from '../mixins/validationMixin';
 import { rankStudents } from '../utils/grading';
 import { showToast } from '../utils/toast';
 import { getSubjectsForSection } from '../utils/subjects';
 import { exportStudentCSV } from '../utils/export';
+import { useGrading, type SubjectResult } from '../composables/useGrading';
 import GradeBadge from './ui/GradeBadge.vue';
-import StudentProfileCard from './ui/StudentProfileCard.vue';
+import StudentProfileCard, { type StudentProfile } from './ui/StudentProfileCard.vue';
 import ReportCard from './ui/ReportCard.vue';
 
-export default {
-  name: 'StudentPage',
-  components: {
-    GradeBadge,
-    StudentProfileCard,
-    ReportCard
-  },
-  mixins: [validationMixin],
-  data() {
-    return {
-      student: null,
-      results: [],
-      showReportModal: false
-    };
-  },
-  computed: {
-    sectionName() { return this.$route.params.sectionName; },
-    className() { return this.$route.params.className; },
-    studentId() { return Number(this.$route.params.studentId); },
-    subjects() {
-      return getSubjectsForSection(this.sectionName);
-    }
-  },
-  async created() {
-    await this.getStudentDetails();
-  },
-  watch: {
-    studentId: {
-      handler() { this.getStudentDetails(); },
-    },
-  },
-  methods: {
-    async getStudentDetails() {
-      this.student = null;
-      this.results = [];
-      this.student = await db.students.get(this.studentId);
-      if (this.student) {
-        const savedSubjects = Array.isArray(this.student.subjects) ? this.student.subjects : [];
+const route = useRoute();
+const { validateTestMark, validateExamMark } = useGrading();
 
-        this.results = savedSubjects.length
-        ? savedSubjects
-        : [{ subject: '', testMark: null, examMark: null, total: 0, grade: '', gradeColor: '' }];
-      }
-    },
-    addRow() {
-      if (this.results.length < 10) {
-        this.results.push({ subject: '', testMark: null, examMark: null, total: 0, grade: '', gradeColor: '' });
-      }
-    },
-    removeRow(index) {
-      if (this.results.length <= 1) {
-        this.results = [{ subject: '', testMark: null, examMark: null, total: 0, grade: '', gradeColor: '' }];
-      } else {
-        this.results.splice(index, 1);
-      }
-    },
-    isSubjectSelected(subject, currentIndex) {
-      return this.results.some((res, idx) => idx !== currentIndex && res.subject === subject);
-    },
-    async saveScores() {
-      // Validate inputs
-      const invalidEntry = this.results.some(result => !result.subject || result.testMark === null || result.examMark === null);
-      if (invalidEntry) {
-        showToast('Please enter correct data for all fields before saving.', 'error');
-        return;
-      }
+const sectionName = computed<string>(() => (route.params.sectionName as string) || '');
+const className = computed<string>(() => (route.params.className as string) || '');
+const studentId = computed<number>(() => Number(route.params.studentId));
 
-      if (this.student) {
-        try {
-          await db.students.update(this.studentId, { subjects: this.results });
-          await this.calculatePositions();
-          await this.getStudentDetails();
-          showToast('Academic scores saved successfully!', 'success');
-        } catch (err) {
-          console.error('Failed to save scores:', err);
-          showToast('Failed to save scores. Please try again.', 'error');
-        }
-      }
-    },
-    async calculatePositions() {
-      const students = await db.students
-        .where({ section: this.sectionName, class: this.className })
-        .toArray();
+const student = ref<StudentProfile | null>(null);
+const results = ref<SubjectResult[]>([]);
+const showReportModal = ref<boolean>(false);
 
-      const ranked = rankStudents(students);
+const subjects = computed<string[]>(() => {
+  return getSubjectsForSection(sectionName.value);
+});
 
-      await Promise.all(ranked.map(s =>
-        db.students.update(s.id, { position: s.position })
-      ));
-    },
-    handleExportCSV() {
-      if (!this.student) return;
-      try {
-        exportStudentCSV(this.student, this.results);
-        showToast('Academic report exported to CSV successfully!', 'success');
-      } catch (err) {
-        console.error('Failed to export CSV:', err);
-        showToast('Failed to export CSV.', 'error');
-      }
+onMounted(async () => {
+  await getStudentDetails();
+});
+
+watch(studentId, async () => {
+  await getStudentDetails();
+});
+
+async function getStudentDetails(): Promise<void> {
+  student.value = null;
+  results.value = [];
+  if (!studentId.value) return;
+
+  const found = await (db as any).students.get(studentId.value);
+  if (found) {
+    student.value = found;
+    const savedSubjects: SubjectResult[] = Array.isArray(found.subjects) ? found.subjects : [];
+
+    results.value = savedSubjects.length > 0
+      ? savedSubjects
+      : [{ subject: '', testMark: null, examMark: null, total: 0, grade: '', gradeColor: '' }];
+  }
+}
+
+function handleTestInput(index: number): void {
+  validateTestMark(results.value, index);
+}
+
+function handleExamInput(index: number): void {
+  validateExamMark(results.value, index);
+}
+
+function addRow(): void {
+  if (results.value.length < 10) {
+    results.value.push({ subject: '', testMark: null, examMark: null, total: 0, grade: '', gradeColor: '' });
+  }
+}
+
+function removeRow(index: number): void {
+  if (results.value.length <= 1) {
+    results.value = [{ subject: '', testMark: null, examMark: null, total: 0, grade: '', gradeColor: '' }];
+  } else {
+    results.value.splice(index, 1);
+  }
+}
+
+function isSubjectSelected(subject: string, currentIndex: number): boolean {
+  return results.value.some((res, idx) => idx !== currentIndex && res.subject === subject);
+}
+
+async function saveScores(): Promise<void> {
+  const invalidEntry = results.value.some(
+    r => !r.subject || r.testMark === null || r.examMark === null
+  );
+  if (invalidEntry) {
+    showToast('Please enter correct data for all fields before saving.', 'error');
+    return;
+  }
+
+  if (student.value && studentId.value) {
+    try {
+      await (db as any).students.update(studentId.value, { subjects: results.value });
+      await calculatePositions();
+      await getStudentDetails();
+      showToast('Academic scores saved successfully!', 'success');
+    } catch (err) {
+      console.error('Failed to save scores:', err);
+      showToast('Failed to save scores. Please try again.', 'error');
     }
   }
-};
+}
+
+async function calculatePositions(): Promise<void> {
+  const studentsInClass = await (db as any).students
+    .where({ section: sectionName.value, class: className.value })
+    .toArray();
+
+  const ranked = rankStudents(studentsInClass);
+
+  await Promise.all(ranked.map(s =>
+    (db as any).students.update(s.id, { position: s.position })
+  ));
+}
+
+function handleExportCSV(): void {
+  if (!student.value) return;
+  try {
+    exportStudentCSV(student.value, results.value);
+    showToast('Academic report exported to CSV successfully!', 'success');
+  } catch (err) {
+    console.error('Failed to export CSV:', err);
+    showToast('Failed to export CSV.', 'error');
+  }
+}
 </script>
 
 <style scoped>
@@ -287,6 +296,7 @@ select:focus, input:focus {
   align-items: center;
   gap: var(--space-3);
   margin-top: var(--space-5);
+  flex-wrap: wrap;
 }
 
 .btn-primary {

@@ -1,5 +1,25 @@
-export function generateStudentCSVString(student, results = []) {
-  const lines = [];
+export interface ExportStudent {
+  fullName?: string;
+  section?: string;
+  class?: string;
+  position?: number | string;
+  dob?: string;
+  gender?: string;
+  bloodGroup?: string;
+  [key: string]: any;
+}
+
+export interface ExportResult {
+  subject?: string;
+  testMark?: number | null;
+  examMark?: number | null;
+  total?: number | null;
+  grade?: string;
+  [key: string]: any;
+}
+
+export function generateStudentCSVString(student?: ExportStudent | null, results: ExportResult[] = []): string {
+  const lines: string[] = [];
 
   // Header info
   lines.push(`"School Management System - Student Academic Report"`);
@@ -40,7 +60,7 @@ export function generateStudentCSVString(student, results = []) {
   return lines.join('\n');
 }
 
-export function exportStudentCSV(student, results = []) {
+export function exportStudentCSV(student?: ExportStudent | null, results: ExportResult[] = []): void {
   const csvContent = generateStudentCSVString(student, results);
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);

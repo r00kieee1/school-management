@@ -1,9 +1,9 @@
 <template>
-  <div class="report-card-modal-overlay" @click.self="$emit('close')">
+  <div class="report-card-modal-overlay" @click.self="emit('close')">
     <div class="report-card-modal">
       <div class="modal-actions-bar no-print">
         <button class="btn-print" @click="printReport">🖨 Print Report Card</button>
-        <button class="btn-close" @click="$emit('close')">&times;</button>
+        <button class="btn-close" @click="emit('close')">&times;</button>
       </div>
 
       <!-- Printable Report Sheet -->
@@ -91,58 +91,72 @@
   </div>
 </template>
 
-<script>
+<script setup lang="ts">
+import { ref, computed, onMounted } from 'vue';
 import db from '../../db';
 
-export default {
-  name: 'ReportCard',
-  props: {
-    student: {
-      type: Object,
-      required: true
-    },
-    results: {
-      type: Array,
-      required: true,
-      default: () => []
+export interface ReportStudent {
+  fullName?: string;
+  section?: string;
+  class?: string;
+  position?: number | string;
+  gender?: string;
+  dob?: string;
+  [key: string]: any;
+}
+
+export interface ReportResult {
+  subject?: string;
+  testMark?: number | null;
+  examMark?: number | null;
+  total?: number | null;
+  grade?: string;
+  [key: string]: any;
+}
+
+const props = withDefaults(defineProps<{
+  student: ReportStudent | null;
+  results: ReportResult[];
+}>(), {
+  student: null,
+  results: () => []
+});
+
+const emit = defineEmits<{
+  (e: 'close'): void;
+}>();
+
+const schoolSettings = ref<{ name: string; logoUrl: string }>({
+  name: '',
+  logoUrl: ''
+});
+
+const validResults = computed<ReportResult[]>(() => {
+  return props.results.filter(r => Boolean(r.subject));
+});
+
+const grandTotal = computed<number>(() => {
+  return validResults.value.reduce((sum, r) => sum + (r.total || 0), 0);
+});
+
+const averageScore = computed<string>(() => {
+  if (validResults.value.length === 0) return '0.00';
+  return (grandTotal.value / validResults.value.length).toFixed(2);
+});
+
+onMounted(async () => {
+  try {
+    const settings = await (db as any).schoolSettings.toArray();
+    if (settings.length > 0) {
+      schoolSettings.value = settings[0];
     }
-  },
-  emits: ['close'],
-  data() {
-    return {
-      schoolSettings: {
-        name: '',
-        logoUrl: ''
-      }
-    };
-  },
-  computed: {
-    validResults() {
-      return this.results.filter(r => Boolean(r.subject));
-    },
-    grandTotal() {
-      return this.validResults.reduce((sum, r) => sum + (r.total || 0), 0);
-    },
-    averageScore() {
-      if (this.validResults.length === 0) return '0.00';
-      return (this.grandTotal / this.validResults.length).toFixed(2);
-    }
-  },
-  async created() {
-    try {
-      const settings = await db.schoolSettings.toArray();
-      if (settings.length > 0) {
-        this.schoolSettings = settings[0];
-      }
-    } catch (err) {
-      console.error('Failed to load school settings for report card:', err);
-    }
-  },
-  methods: {
-    printReport() {
-      window.print();
-    }
+  } catch (err) {
+    console.error('Failed to load school settings for report card:', err);
   }
+});
+
+function printReport(): void {
+  window.print();
 }
 </script>
 

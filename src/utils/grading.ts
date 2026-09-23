@@ -4,12 +4,26 @@
 export const MAX_TEST_MARK = 40;
 export const MAX_EXAM_MARK = 60;
 
-export function clampMark(mark, max) {
+export interface StudentScoreInput {
+  id?: number;
+  fullName?: string;
+  subjects?: Array<{ total?: number }>;
+  [key: string]: any;
+}
+
+export interface RankedStudent {
+  id?: number;
+  totalScore: number;
+  position: number;
+  [key: string]: any;
+}
+
+export function clampMark(mark: number | null | undefined, max: number): number | null | undefined {
   if (mark === null || mark === undefined || Number.isNaN(mark)) return mark;
   return Math.max(0, Math.min(mark, max));
 }
 
-export function gradeFor(total) {
+export function gradeFor(total: number): { grade: string; gradeColor: string } {
   if (total < 40) return { grade: 'F', gradeColor: 'red' };
   if (total < 45) return { grade: 'E', gradeColor: 'orange' };
   if (total < 50) return { grade: 'D', gradeColor: 'brown' };
@@ -19,13 +33,13 @@ export function gradeFor(total) {
   return { grade: 'A+', gradeColor: 'purple' };
 }
 
-export function totalFor(testMark, examMark) {
+export function totalFor(testMark?: number | null, examMark?: number | null): number {
   return (testMark || 0) + (examMark || 0);
 }
 
 // Returns a new array of { id, totalScore, position } sorted by descending
 // totalScore. Students missing a subjects array score 0.
-export function rankStudents(students) {
+export function rankStudents(students: StudentScoreInput[]): RankedStudent[] {
   const scored = students.map(s => ({
     id: s.id,
     totalScore: Array.isArray(s.subjects)

@@ -252,7 +252,9 @@
   </div>
 </template>
 
-<script>
+<script setup lang="ts">
+import { ref, reactive, computed, onMounted } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import db from "../db";
 import './ClassPage.css';
 import { rankStudents } from '../utils/grading';
@@ -260,227 +262,241 @@ import { showToast } from '../utils/toast';
 import { compressImage } from '../utils/imageUtils';
 import ConfirmDialog from './ui/ConfirmDialog.vue';
 
-const emptyStudent = () => ({
+interface StudentData {
+  id?: number;
+  fullName: string;
+  gender: string;
+  dob: string;
+  mName: string;
+  fName: string;
+  gName: string;
+  gNumber: string;
+  allergies: string;
+  bloodGroup: string;
+  passport: string | null;
+  position?: number;
+  section?: string;
+  class?: string;
+  subjects?: any[];
+}
+
+const route = useRoute();
+const router = useRouter();
+
+const sectionName = ref<string>((route.params.sectionName as string) || '');
+const className = ref<string>((route.params.className as string) || '');
+const students = ref<StudentData[]>([]);
+
+const emptyStudent = (): StudentData => ({
   fullName: "", gender: "", dob: "", mName: "", fName: "",
   gName: "", gNumber: "", allergies: "", bloodGroup: "", passport: null,
 });
 
-export default {
-  name: 'ClassPage',
-  components: {
-    ConfirmDialog
-  },
-  data() {
-    return {
-      sectionName: this.$route.params.sectionName,
-      className: this.$route.params.className,
-      students: [],
-      newStudent: emptyStudent(),
-      passportError: "",
-      passportPreview: null,
-      showForm: false,
-      editingStudentId: null,
-      formErrors: {},
-      submitError: "",
-      searchQuery: "",
-      sortBy: "name-asc",
-      viewMode: "list",
-      showDeleteConfirm: false,
-      studentToDeleteId: null,
-      deleteConfirmMessage: "",
-    };
-  },
-  computed: {
-    filteredStudents() {
-      let result = [...this.students];
+const newStudent = reactive<StudentData>(emptyStudent());
+const passportError = ref<string>("");
+const passportPreview = ref<string | null>(null);
+const showForm = ref<boolean>(false);
+const editingStudentId = ref<number | null>(null);
+const formErrors = reactive<Record<string, string>>({});
+const submitError = ref<string>("");
+const searchQuery = ref<string>("");
+const sortBy = ref<string>("name-asc");
+const viewMode = ref<'list' | 'grid'>("list");
 
-      // Filter by search query
-      if (this.searchQuery.trim()) {
-        const query = this.searchQuery.toLowerCase().trim();
-        result = result.filter(student => {
-          const nameMatch = student.fullName && student.fullName.toLowerCase().includes(query);
-          const genderMatch = student.gender && student.gender.toLowerCase().includes(query);
-          const bloodMatch = student.bloodGroup && student.bloodGroup.toLowerCase().includes(query);
-          return nameMatch || genderMatch || bloodMatch;
-        });
-      }
+const showDeleteConfirm = ref<boolean>(false);
+const studentToDeleteId = ref<number | null>(null);
+const deleteConfirmMessage = ref<string>("");
 
-      // Sort
-      result.sort((a, b) => {
-        if (this.sortBy === 'name-asc') {
-          return (a.fullName || '').localeCompare(b.fullName || '');
-        } else if (this.sortBy === 'name-desc') {
-          return (b.fullName || '').localeCompare(a.fullName || '');
-        } else if (this.sortBy === 'rank-asc') {
-          return (a.position || 9999) - (b.position || 9999);
-        } else if (this.sortBy === 'gender') {
-          return (a.gender || '').localeCompare(b.gender || '');
-        }
-        return 0;
-      });
+const filteredStudents = computed<StudentData[]>(() => {
+  let result = [...students.value];
 
-      return result;
+  // Filter by search query
+  if (searchQuery.value.trim()) {
+    const query = searchQuery.value.toLowerCase().trim();
+    result = result.filter(student => {
+      const nameMatch = student.fullName && student.fullName.toLowerCase().includes(query);
+      const genderMatch = student.gender && student.gender.toLowerCase().includes(query);
+      const bloodMatch = student.bloodGroup && student.bloodGroup.toLowerCase().includes(query);
+      return nameMatch || genderMatch || bloodMatch;
+    });
+  }
+
+  // Sort
+  result.sort((a, b) => {
+    if (sortBy.value === 'name-asc') {
+      return (a.fullName || '').localeCompare(b.fullName || '');
+    } else if (sortBy.value === 'name-desc') {
+      return (b.fullName || '').localeCompare(a.fullName || '');
+    } else if (sortBy.value === 'rank-asc') {
+      return (a.position || 9999) - (b.position || 9999);
+    } else if (sortBy.value === 'gender') {
+      return (a.gender || '').localeCompare(b.gender || '');
     }
-  },
-  created() {
-    this.getStudents();
-  },
-  methods: {
-    getInitials(name) {
-      if (!name) return '?';
-      return name
-        .split(' ')
-        .filter(Boolean)
-        .map(n => n[0])
-        .slice(0, 2)
-        .join('')
-        .toUpperCase();
-    },
+    return 0;
+  });
 
-    async getStudents() {
-      try {
-        this.students = await db.students
-          .where({ section: this.sectionName, class: this.className })
-          .toArray();
-      } catch (err) {
-        console.error("Failed to load students:", err);
-      }
-    },
+  return result;
+});
 
-    validate() {
-      const errors = {};
-      if (!this.newStudent.fullName.trim()) errors.fullName = "Full name is required.";
-      if (!this.newStudent.dob) errors.dob = "Date of birth is required.";
-      if (!this.newStudent.gender) errors.gender = "Please select a gender.";
-      if (!this.newStudent.bloodGroup) errors.bloodGroup = "Please select a blood group.";
-      this.formErrors = errors;
-      return Object.keys(errors).length === 0;
-    },
+onMounted(async () => {
+  await getStudents();
+});
 
-    async saveStudent() {
-      if (!this.validate()) return;
-      if (this.passportError) return;
+function getInitials(name?: string): string {
+  if (!name) return '?';
+  return name
+    .split(' ')
+    .filter(Boolean)
+    .map(n => n[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
+}
 
-      this.submitError = "";
+async function getStudents(): Promise<void> {
+  try {
+    students.value = await (db as any).students
+      .where({ section: sectionName.value, class: className.value })
+      .toArray();
+  } catch (err) {
+    console.error("Failed to load students:", err);
+  }
+}
 
-      const passportBase64 = typeof this.newStudent.passport === 'string' ? this.newStudent.passport : "";
-      const isEditing = Boolean(this.editingStudentId);
-      const studentData = {
-        ...this.newStudent,
-        passport: passportBase64,
-        section: this.sectionName,
-        class: this.className,
-      };
+function validate(): boolean {
+  Object.keys(formErrors).forEach(key => delete formErrors[key]);
+  if (!newStudent.fullName.trim()) formErrors.fullName = "Full name is required.";
+  if (!newStudent.dob) formErrors.dob = "Date of birth is required.";
+  if (!newStudent.gender) formErrors.gender = "Please select a gender.";
+  if (!newStudent.bloodGroup) formErrors.bloodGroup = "Please select a blood group.";
+  return Object.keys(formErrors).length === 0;
+}
 
-      try {
-        if (isEditing) {
-          await db.students.update(this.editingStudentId, studentData);
-        } else {
-          await db.students.add(studentData);
-        }
-        this.resetForm();
-        await this.getStudents();
-        showToast(isEditing ? 'Student updated successfully!' : 'Student added successfully!', 'success');
-      } catch (err) {
-        console.error("Failed to save student:", err);
-        this.submitError = "Failed to save student. Please try again.";
-      }
-    },
+async function saveStudent(): Promise<void> {
+  if (!validate()) return;
+  if (passportError.value) return;
 
-    openAddForm() {
-      this.editingStudentId = null;
-      this.newStudent = emptyStudent();
-      this.passportPreview = null;
-      this.passportError = "";
-      this.formErrors = {};
-      this.submitError = "";
-      this.showForm = true;
-    },
+  submitError.value = "";
 
-    resetForm() {
-      this.newStudent = emptyStudent();
-      this.passportError = "";
-      this.passportPreview = null;
-      this.showForm = false;
-      this.editingStudentId = null;
-      this.formErrors = {};
-      this.submitError = "";
-    },
+  const passportBase64 = typeof newStudent.passport === 'string' ? newStudent.passport : "";
+  const isEditing = Boolean(editingStudentId.value);
+  const studentData = {
+    ...newStudent,
+    passport: passportBase64,
+    section: sectionName.value,
+    class: className.value,
+  };
 
-    closeForm() {
-      this.resetForm();
-    },
+  try {
+    if (isEditing && editingStudentId.value) {
+      await (db as any).students.update(editingStudentId.value, studentData);
+    } else {
+      await (db as any).students.add(studentData);
+    }
+    resetForm();
+    await getStudents();
+    showToast(isEditing ? 'Student updated successfully!' : 'Student added successfully!', 'success');
+  } catch (err) {
+    console.error("Failed to save student:", err);
+    submitError.value = "Failed to save student. Please try again.";
+  }
+}
 
-    deleteStudent(id) {
-      const student = this.students.find(s => s.id === id);
-      const name = student ? student.fullName : 'this student';
-      this.studentToDeleteId = id;
-      this.deleteConfirmMessage = `Are you sure you want to delete ${name}? This action cannot be undone.`;
-      this.showDeleteConfirm = true;
-    },
+function openAddForm(): void {
+  editingStudentId.value = null;
+  Object.assign(newStudent, emptyStudent());
+  passportPreview.value = null;
+  passportError.value = "";
+  Object.keys(formErrors).forEach(key => delete formErrors[key]);
+  submitError.value = "";
+  showForm.value = true;
+}
 
-    async handleConfirmDelete() {
-      const id = this.studentToDeleteId;
-      this.showDeleteConfirm = false;
-      this.studentToDeleteId = null;
-      if (!id) return;
-      try {
-        await db.students.delete(id);
-        await this.recalculateRanks();
-        await this.getStudents();
-        showToast('Student deleted successfully', 'info');
-      } catch (err) {
-        console.error("Failed to delete student:", err);
-        showToast('Failed to delete student', 'error');
-      }
-    },
+function resetForm(): void {
+  Object.assign(newStudent, emptyStudent());
+  passportError.value = "";
+  passportPreview.value = null;
+  showForm.value = false;
+  editingStudentId.value = null;
+  Object.keys(formErrors).forEach(key => delete formErrors[key]);
+  submitError.value = "";
+}
 
-    async recalculateRanks() {
-      const students = await db.students
-        .where({ section: this.sectionName, class: this.className })
-        .toArray();
-      const ranked = rankStudents(students);
-      await Promise.all(ranked.map(s =>
-        db.students.update(s.id, { position: s.position })
-      ));
-    },
+function closeForm(): void {
+  resetForm();
+}
 
-    goToStudent(studentId) {
-      this.$router.push(`/student/${this.sectionName}/${this.className}/${studentId}`);
-    },
+function deleteStudent(id?: number): void {
+  if (!id) return;
+  const student = students.value.find(s => s.id === id);
+  const name = student ? student.fullName : 'this student';
+  studentToDeleteId.value = id;
+  deleteConfirmMessage.value = `Are you sure you want to delete ${name}? This action cannot be undone.`;
+  showDeleteConfirm.value = true;
+}
 
-    viewProperties(student) {
-      this.editingStudentId = student.id;
-      this.newStudent = { ...student };
-      this.passportPreview = student.passport || null;
-      this.formErrors = {};
-      this.submitError = "";
-      this.passportError = "";
-      this.showForm = true;
-    },
+async function handleConfirmDelete(): Promise<void> {
+  const id = studentToDeleteId.value;
+  showDeleteConfirm.value = false;
+  studentToDeleteId.value = null;
+  if (!id) return;
+  try {
+    await (db as any).students.delete(id);
+    await recalculateRanks();
+    await getStudents();
+    showToast('Student deleted successfully', 'info');
+  } catch (err) {
+    console.error("Failed to delete student:", err);
+    showToast('Failed to delete student', 'error');
+  }
+}
 
-    async handlePassportUpload(event) {
-      const file = event.target.files[0];
-      if (file && file.type && file.type.startsWith('image/')) {
-        if (file.size > 5 * 1024 * 1024) {
-          this.passportError = "File must be an image less than 5MB.";
-          return;
-        }
-        this.passportError = "";
-        try {
-          const compressed = await compressImage(file, 300, 300, 0.8);
-          this.newStudent.passport = compressed;
-          this.passportPreview = compressed;
-        } catch (err) {
-          console.error("Failed to process image:", err);
-          this.passportError = "Failed to process image. Please try another file.";
-        }
-      } else if (file) {
-        this.newStudent.passport = null;
-        this.passportPreview = null;
-        this.passportError = "File must be an image less than 5MB.";
-      }
-    },
-  },
-};
+async function recalculateRanks(): Promise<void> {
+  const list = await (db as any).students
+    .where({ section: sectionName.value, class: className.value })
+    .toArray();
+  const ranked = rankStudents(list);
+  await Promise.all(ranked.map(s =>
+    (db as any).students.update(s.id, { position: s.position })
+  ));
+}
+
+function goToStudent(studentId?: number): void {
+  if (!studentId) return;
+  router.push(`/student/${sectionName.value}/${className.value}/${studentId}`);
+}
+
+function viewProperties(student: StudentData): void {
+  editingStudentId.value = student.id ?? null;
+  Object.assign(newStudent, student);
+  passportPreview.value = student.passport || null;
+  Object.keys(formErrors).forEach(key => delete formErrors[key]);
+  submitError.value = "";
+  passportError.value = "";
+  showForm.value = true;
+}
+
+async function handlePassportUpload(event: Event): Promise<void> {
+  const target = event.target as HTMLInputElement;
+  const file = target.files?.[0];
+  if (file && file.type && file.type.startsWith('image/')) {
+    if (file.size > 5 * 1024 * 1024) {
+      passportError.value = "File must be an image less than 5MB.";
+      return;
+    }
+    passportError.value = "";
+    try {
+      const compressed = await compressImage(file, 300, 300, 0.8);
+      newStudent.passport = compressed;
+      passportPreview.value = compressed;
+    } catch (err) {
+      console.error("Failed to process image:", err);
+      passportError.value = "Failed to process image. Please try another file.";
+    }
+  } else if (file) {
+    newStudent.passport = null;
+    passportPreview.value = null;
+    passportError.value = "File must be an image less than 5MB.";
+  }
+}
 </script>
