@@ -10,7 +10,12 @@
           </router-link>
           <h1 class="brand-title">School Management System</h1>
         </div>
-        <Breadcrumb :crumbs="breadcrumbs" />
+        <div class="header-right">
+          <Breadcrumb :crumbs="breadcrumbs" />
+          <router-link to="/settings" class="settings-link" title="School Settings & Branding" aria-label="School Settings">
+            ⚙️
+          </router-link>
+        </div>
       </div>
     </header>
 
@@ -126,6 +131,28 @@ export default {
   font-weight: 700;
   color: #FFFFFF;
   letter-spacing: -0.02em;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.settings-link {
+  font-size: 1.2rem;
+  color: rgba(255, 255, 255, 0.75);
+  text-decoration: none;
+  padding: 4px;
+  border-radius: var(--radius-sm);
+  transition: transform var(--transition-fast), color var(--transition-fast);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.settings-link:hover {
+  color: #FFFFFF;
+  transform: rotate(30deg);
 }
 
 .app-main {
