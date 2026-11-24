@@ -29,6 +29,18 @@ describe('generateStudentCSVString', () => {
     expect(csv).toContain('"Average Score","85.00"');
   });
 
+  it('names the session and term when given one', () => {
+    const csv = generateStudentCSVString({ fullName: 'John Doe' }, [], { session: '2026/2027', term: 2 });
+    expect(csv).toContain('"Session","2026/2027"');
+    expect(csv).toContain('"Term","Second Term"');
+  });
+
+  it('leaves the session and term out when given none', () => {
+    const csv = generateStudentCSVString({ fullName: 'John Doe' }, []);
+    expect(csv).not.toContain('"Session"');
+    expect(csv).not.toContain('"Term"');
+  });
+
   it('handles empty results and missing student gracefully', () => {
     const csv = generateStudentCSVString(null, []);
     expect(csv).toContain('"Student Name",""');
