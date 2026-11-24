@@ -237,6 +237,18 @@
         </div>
       </form>
     </div>
+
+    <!-- Delete Confirmation Modal -->
+    <ConfirmDialog
+      :visible="showDeleteConfirm"
+      title="Delete Student"
+      :message="deleteConfirmMessage"
+      confirm-text="Delete"
+      cancel-text="Cancel"
+      type="danger"
+      @confirm="handleConfirmDelete"
+      @cancel="showDeleteConfirm = false"
+    />
   </div>
 </template>
 
@@ -244,6 +256,8 @@
 import db from "../db";
 import './ClassPage.css';
 import { rankStudents } from '../utils/grading';
+import { showToast } from '../utils/toast';
+import ConfirmDialog from './ui/ConfirmDialog.vue';
 
 const emptyStudent = () => ({
   fullName: "", gender: "", dob: "", mName: "", fName: "",
@@ -252,6 +266,9 @@ const emptyStudent = () => ({
 
 export default {
   name: 'ClassPage',
+  components: {
+    ConfirmDialog
+  },
   data() {
     return {
       sectionName: this.$route.params.sectionName,
@@ -267,6 +284,9 @@ export default {
       searchQuery: "",
       sortBy: "name-asc",
       viewMode: "list",
+      showDeleteConfirm: false,
+      studentToDeleteId: null,
+      deleteConfirmMessage: "",
     };
   },
   computed: {
@@ -349,6 +369,7 @@ export default {
         passportBase64 = this.newStudent.passport;
       }
 
+      const isEditing = Boolean(this.editingStudentId);
       const studentData = {
         ...this.newStudent,
         passport: passportBase64,
@@ -357,13 +378,14 @@ export default {
       };
 
       try {
-        if (this.editingStudentId) {
+        if (isEditing) {
           await db.students.update(this.editingStudentId, studentData);
         } else {
           await db.students.add(studentData);
         }
         this.resetForm();
         await this.getStudents();
+        showToast(isEditing ? 'Student updated successfully!' : 'Student added successfully!', 'success');
       } catch (err) {
         console.error("Failed to save student:", err);
         this.submitError = "Failed to save student. Please try again.";
@@ -394,14 +416,27 @@ export default {
       this.resetForm();
     },
 
-    async deleteStudent(id) {
-      if (!confirm("Are you sure you want to delete this student? This cannot be undone.")) return;
+    deleteStudent(id) {
+      const student = this.students.find(s => s.id === id);
+      const name = student ? student.fullName : 'this student';
+      this.studentToDeleteId = id;
+      this.deleteConfirmMessage = `Are you sure you want to delete ${name}? This action cannot be undone.`;
+      this.showDeleteConfirm = true;
+    },
+
+    async handleConfirmDelete() {
+      const id = this.studentToDeleteId;
+      this.showDeleteConfirm = false;
+      this.studentToDeleteId = null;
+      if (!id) return;
       try {
         await db.students.delete(id);
         await this.recalculateRanks();
         await this.getStudents();
+        showToast('Student deleted successfully', 'info');
       } catch (err) {
         console.error("Failed to delete student:", err);
+        showToast('Failed to delete student', 'error');
       }
     },
 

@@ -65,6 +65,7 @@
 import db from '../db';
 import { validationMixin } from '../mixins/validationMixin';
 import { rankStudents } from '../utils/grading';
+import { showToast } from '../utils/toast';
 import GradeBadge from './ui/GradeBadge.vue';
 import StudentProfileCard from './ui/StudentProfileCard.vue';
 
@@ -121,13 +122,20 @@ export default {
       // Validate inputs
       const invalidEntry = this.results.some(result => !result.subject || result.testMark === null || result.examMark === null);
       if (invalidEntry) {
-        alert('Please enter correct data for all fields before saving.');
+        showToast('Please enter correct data for all fields before saving.', 'error');
         return;
       }
 
       if (this.student) {
-        await db.students.update(this.studentId, { subjects: this.results });
-        await this.calculatePositions();
+        try {
+          await db.students.update(this.studentId, { subjects: this.results });
+          await this.calculatePositions();
+          await this.getStudentDetails();
+          showToast('Academic scores saved successfully!', 'success');
+        } catch (err) {
+          console.error('Failed to save scores:', err);
+          showToast('Failed to save scores. Please try again.', 'error');
+        }
       }
     },
     async calculatePositions() {
