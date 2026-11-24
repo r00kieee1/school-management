@@ -1,3 +1,5 @@
+import { termLabel, type Period } from './terms';
+
 export interface ExportStudent {
   fullName?: string;
   section?: string;
@@ -18,7 +20,11 @@ export interface ExportResult {
   [key: string]: any;
 }
 
-export function generateStudentCSVString(student?: ExportStudent | null, results: ExportResult[] = []): string {
+export function generateStudentCSVString(
+  student?: ExportStudent | null,
+  results: ExportResult[] = [],
+  period?: Period
+): string {
   const lines: string[] = [];
 
   // Header info
@@ -26,6 +32,10 @@ export function generateStudentCSVString(student?: ExportStudent | null, results
   lines.push(`"Student Name","${(student?.fullName || '').replace(/"/g, '""')}"`);
   lines.push(`"Section","${(student?.section || '').replace(/"/g, '""')}"`);
   lines.push(`"Class","${(student?.class || '').replace(/"/g, '""')}"`);
+  if (period) {
+    lines.push(`"Session","${period.session}"`);
+    lines.push(`"Term","${termLabel(period.term)}"`);
+  }
   lines.push(`"Class Position","${student?.position ? '#' + student.position : 'N/A'}"`);
   lines.push(`"Date of Birth","${(student?.dob || '').replace(/"/g, '""')}"`);
   lines.push(`"Gender","${(student?.gender || '').replace(/"/g, '""')}"`);
@@ -60,14 +70,15 @@ export function generateStudentCSVString(student?: ExportStudent | null, results
   return lines.join('\n');
 }
 
-export function exportStudentCSV(student?: ExportStudent | null, results: ExportResult[] = []): void {
-  const csvContent = generateStudentCSVString(student, results);
+export function exportStudentCSV(student?: ExportStudent | null, results: ExportResult[] = [], period?: Period): void {
+  const csvContent = generateStudentCSVString(student, results, period);
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   const sanitizedName = (student?.fullName || 'student').replace(/[^a-z0-9]/gi, '_').toLowerCase();
   link.setAttribute('href', url);
-  link.setAttribute('download', `${sanitizedName}_report_card.csv`);
+  const suffix = period ? `_${period.session.replace('/', '-')}_term_${period.term}` : '';
+  link.setAttribute('download', `${sanitizedName}${suffix}_report_card.csv`);
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);

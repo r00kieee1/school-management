@@ -27,11 +27,13 @@
             <p><strong>Student Name:</strong> {{ student.fullName }}</p>
             <p><strong>Section:</strong> {{ student.section }}</p>
             <p><strong>Class:</strong> {{ student.class }}</p>
+            <p v-if="period"><strong>Session:</strong> {{ period.session }}</p>
           </div>
           <div class="meta-col">
             <p><strong>Class Position:</strong> <span class="rank-highlight">{{ student.position ? '#' + student.position : 'N/A' }}</span></p>
             <p><strong>Gender:</strong> {{ student.gender || 'N/A' }}</p>
             <p><strong>Date of Birth:</strong> {{ student.dob || 'N/A' }}</p>
+            <p v-if="period"><strong>Term:</strong> {{ termLabel(period.term) }}</p>
           </div>
         </div>
 
@@ -66,13 +68,40 @@
             <span class="summary-val">{{ validResults.length }}</span>
           </div>
           <div class="summary-item">
-            <span class="summary-label">Cumulative Total</span>
+            <span class="summary-label">Term Total</span>
             <span class="summary-val">{{ grandTotal }}</span>
           </div>
           <div class="summary-item">
             <span class="summary-label">Average Score</span>
             <span class="summary-val">{{ averageScore }}%</span>
           </div>
+        </div>
+
+        <!-- Session so far: shown once more than one term has scores -->
+        <div class="session-box" v-if="session && session.terms.length > 1">
+          <h2 class="session-title">Session Summary{{ period ? ' · ' + period.session : '' }}</h2>
+          <table class="report-table session-table">
+            <thead>
+              <tr>
+                <th>Term</th>
+                <th style="width: 100px; text-align: center;">Subjects</th>
+                <th style="width: 100px; text-align: center;">Total</th>
+                <th style="width: 100px; text-align: center;">Average</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="row in session.terms" :key="row.term">
+                <td class="font-medium">{{ termLabel(row.term) }}</td>
+                <td style="text-align: center;">{{ row.subjects }}</td>
+                <td style="text-align: center;">{{ row.total }}</td>
+                <td style="text-align: center; font-weight: 700;">{{ row.average.toFixed(2) }}%</td>
+              </tr>
+              <tr class="session-average-row">
+                <td colspan="3" class="font-medium">Session Average</td>
+                <td style="text-align: center; font-weight: 700;">{{ (session.average ?? 0).toFixed(2) }}%</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
 
         <!-- Signatures Footer -->
@@ -94,6 +123,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import db from '../../db';
+import { termLabel, type Period, type SessionSummary } from '../../utils/terms';
 
 export interface ReportStudent {
   fullName?: string;
@@ -117,9 +147,13 @@ export interface ReportResult {
 const props = withDefaults(defineProps<{
   student: ReportStudent | null;
   results: ReportResult[];
+  period?: Period | null;
+  session?: SessionSummary | null;
 }>(), {
   student: null,
-  results: () => []
+  results: () => [],
+  period: null,
+  session: null
 });
 
 const emit = defineEmits<{
@@ -315,6 +349,23 @@ function printReport(): void {
 
 .font-medium {
   font-weight: 500;
+}
+
+.session-box {
+  margin-top: var(--space-5);
+}
+
+.session-title {
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin: 0 0 var(--space-2);
+}
+
+.session-average-row td {
+  background: var(--color-surface-alt);
 }
 
 .summary-box {
