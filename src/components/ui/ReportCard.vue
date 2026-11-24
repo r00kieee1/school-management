@@ -444,3 +444,30 @@ function printReport(): void {
   }
 }
 </style>
+
+<!-- Not scoped: while the report card is open, printing shows the report card
+     alone, without the page it was opened from. -->
+<style>
+@media print {
+  body:has(.report-card-modal-overlay) * {
+    visibility: hidden !important;
+  }
+
+  body:has(.report-card-modal-overlay) .report-card-modal,
+  body:has(.report-card-modal-overlay) .report-card-modal * {
+    visibility: visible !important;
+  }
+
+  body:has(.report-card-modal-overlay) .report-card-modal-overlay {
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    width: 100% !important;
+    display: block !important;
+  }
+
+  body:has(.report-card-modal-overlay) .report-card-modal {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+}
+</style>
