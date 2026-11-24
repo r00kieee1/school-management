@@ -72,8 +72,18 @@
       <div class="actions-row">
         <button @click="addRow" :disabled="results.length >= 10" class="btn-secondary">+ Add Subject</button>
         <button @click="saveScores" class="btn-primary">💾 Save Scores</button>
+        <button @click="showReportModal = true" class="btn-secondary">🖨 Print Report Card</button>
+        <button @click="handleExportCSV" class="btn-secondary">📥 Export CSV</button>
       </div>
     </div>
+
+    <!-- Printable Report Card Modal -->
+    <ReportCard
+      v-if="showReportModal"
+      :student="student"
+      :results="results"
+      @close="showReportModal = false"
+    />
   </div>
   <div v-else class="page empty-state">
     <p>Student not found.</p>
@@ -86,20 +96,24 @@ import { validationMixin } from '../mixins/validationMixin';
 import { rankStudents } from '../utils/grading';
 import { showToast } from '../utils/toast';
 import { getSubjectsForSection } from '../utils/subjects';
+import { exportStudentCSV } from '../utils/export';
 import GradeBadge from './ui/GradeBadge.vue';
 import StudentProfileCard from './ui/StudentProfileCard.vue';
+import ReportCard from './ui/ReportCard.vue';
 
 export default {
   name: 'StudentPage',
   components: {
     GradeBadge,
-    StudentProfileCard
+    StudentProfileCard,
+    ReportCard
   },
   mixins: [validationMixin],
   data() {
     return {
       student: null,
-      results: []
+      results: [],
+      showReportModal: false
     };
   },
   computed: {
@@ -176,6 +190,16 @@ export default {
       await Promise.all(ranked.map(s =>
         db.students.update(s.id, { position: s.position })
       ));
+    },
+    handleExportCSV() {
+      if (!this.student) return;
+      try {
+        exportStudentCSV(this.student, this.results);
+        showToast('Academic report exported to CSV successfully!', 'success');
+      } catch (err) {
+        console.error('Failed to export CSV:', err);
+        showToast('Failed to export CSV.', 'error');
+      }
     }
   }
 };
