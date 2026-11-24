@@ -1,51 +1,62 @@
 <template>
-  <div v-if="student">
-    <h1>{{ student.fullName }}</h1>
-    <table>
-      <thead>
-        <tr>
-          <th>Subject</th>
-          <th>Test Mark (Max 40)</th>
-          <th>Exam Mark (Max 60)</th>
-          <th>Total</th>
-          <th>Grade</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="(result, index) in results" :key="index">
-          <td>
-            <select v-model="result.subject">
-              <option disabled value="">Select a subject</option>
-              <option v-for="subject in subjects" :key="subject">{{ subject }}</option>
-            </select>
-          </td>
-          <td>
-            <input 
-              type="number" 
-              v-model.number="result.testMark" 
-              @input="validateTestMark(index)" 
-              placeholder="Test Mark" 
-              :disabled="!result.subject" 
-            />
-          </td>
-          <td>
-            <input 
-              type="number" 
-              v-model.number="result.examMark" 
-              @input="validateExamMark(index)" 
-              placeholder="Exam Mark" 
-              :disabled="!result.subject" 
-            />
-          </td>
-          <td>{{ result.total }}</td>
-          <td><GradeBadge :grade="result.grade" /></td>
-        </tr>
-      </tbody>
-    </table>
-    <button @click="addRow" :disabled="results.length >= 10">Add Subject</button>
-    <button @click="saveScores">Save Scores</button>
+  <div v-if="student" class="page">
+    <StudentProfileCard :student="student" />
+
+    <div class="scores-card">
+      <div class="scores-header">
+        <h2 class="scores-title">Academic Scores & Grades</h2>
+        <span class="scores-count">{{ results.length }} Subjects Recorded</span>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Subject</th>
+            <th>Test Mark (Max 40)</th>
+            <th>Exam Mark (Max 60)</th>
+            <th>Total</th>
+            <th>Grade</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(result, index) in results" :key="index">
+            <td>
+              <select v-model="result.subject">
+                <option disabled value="">Select a subject</option>
+                <option v-for="subject in subjects" :key="subject">{{ subject }}</option>
+              </select>
+            </td>
+            <td>
+              <input 
+                type="number" 
+                v-model.number="result.testMark" 
+                @input="validateTestMark(index)" 
+                placeholder="Test Mark" 
+                :disabled="!result.subject" 
+              />
+            </td>
+            <td>
+              <input 
+                type="number" 
+                v-model.number="result.examMark" 
+                @input="validateExamMark(index)" 
+                placeholder="Exam Mark" 
+                :disabled="!result.subject" 
+              />
+            </td>
+            <td>{{ result.total }}</td>
+            <td><GradeBadge :grade="result.grade" /></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="actions-row">
+        <button @click="addRow" :disabled="results.length >= 10" class="btn-secondary">+ Add Subject</button>
+        <button @click="saveScores" class="btn-primary">💾 Save Scores</button>
+      </div>
+    </div>
   </div>
-  <div v-else>
+  <div v-else class="page empty-state">
     <p>Student not found.</p>
   </div>
 </template>
@@ -55,11 +66,13 @@ import db from '../db';
 import { validationMixin } from '../mixins/validationMixin';
 import { rankStudents } from '../utils/grading';
 import GradeBadge from './ui/GradeBadge.vue';
+import StudentProfileCard from './ui/StudentProfileCard.vue';
 
 export default {
   name: 'StudentPage',
   components: {
-    GradeBadge
+    GradeBadge,
+    StudentProfileCard
   },
   mixins: [validationMixin],
   data() {
@@ -133,14 +146,46 @@ export default {
 </script>
 
 <style scoped>
+.scores-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  padding: var(--space-6);
+  box-shadow: var(--shadow-sm);
+}
+
+.scores-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-4);
+}
+
+.scores-title {
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+  color: var(--color-text);
+  margin: 0;
+}
+
+.scores-count {
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--color-text-muted);
+  background: var(--color-bg);
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border);
+}
+
 table {
   width: 100%;
   border-collapse: collapse;
-  margin-top: var(--space-5);
+  margin-top: var(--space-3);
   background: var(--color-surface);
   border-radius: var(--radius-lg);
   overflow: hidden;
-  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--color-border);
 }
 
 th, td {
@@ -177,25 +222,53 @@ select:focus, input:focus {
   box-shadow: 0 0 0 3px var(--color-primary-light);
 }
 
-button {
-  margin-top: var(--space-4);
-  margin-right: var(--space-3);
+.actions-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+.btn-primary {
   padding: var(--space-2) var(--space-5);
   background-color: var(--color-primary);
   color: var(--color-text-on-primary);
   font-family: var(--font-body);
   font-size: var(--font-size-sm);
-  font-weight: 500;
+  font-weight: 600;
   border: none;
   border-radius: var(--radius-md);
   cursor: pointer;
   transition: background var(--transition-fast);
 }
-button:hover {
+.btn-primary:hover {
   background-color: var(--color-primary-hover);
 }
+
+.btn-secondary {
+  padding: var(--space-2) var(--space-5);
+  background-color: var(--color-surface-alt);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: background var(--transition-fast), border-color var(--transition-fast);
+}
+.btn-secondary:hover {
+  background-color: var(--color-border);
+}
+
 button:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+
+.empty-state {
+  text-align: center;
+  padding: var(--space-10);
+  color: var(--color-text-muted);
 }
 </style>
