@@ -1,4 +1,6 @@
 import Dexie from 'dexie';
+import { sessionFor } from './utils/terms';
+import { legacyResultFor } from './data/legacy';
 
 const db = new Dexie('SchoolDatabase');
 
@@ -14,6 +16,24 @@ db.version(2).stores({
   students: '++id, fullName, section, class, position, [section+class]',
   scores: null, // drop the unused table
   schoolSettings: '++id, name, logoUrl'
+});
+
+// Version 3: scores and class positions move off the student record into
+//            one result per student per session and term. Scores saved before
+//            terms existed become the first term of the session in progress.
+db.version(3).stores({
+  students: '++id, fullName, section, class, [section+class]',
+  results: '++id, studentId, [studentId+session+term], [section+class+session+term]'
+}).upgrade(async tx => {
+  const session = sessionFor(new Date());
+  const rows = [];
+  await tx.table('students').toCollection().modify(student => {
+    const row = legacyResultFor(student, session);
+    if (row) rows.push(row);
+    delete student.subjects;
+    delete student.position;
+  });
+  if (rows.length > 0) await tx.table('results').bulkAdd(rows);
 });
 
 export default db;
