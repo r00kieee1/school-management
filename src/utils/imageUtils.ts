@@ -1,4 +1,9 @@
-export function compressImage(file, maxWidth = 300, maxHeight = 300, quality = 0.8) {
+export function compressImage(
+  file: File | Blob,
+  maxWidth = 300,
+  maxHeight = 300,
+  quality = 0.8
+): Promise<string> {
   return new Promise((resolve, reject) => {
     if (!file || !(file instanceof Blob)) {
       return reject(new Error('Invalid file provided for compression.'));
@@ -7,6 +12,11 @@ export function compressImage(file, maxWidth = 300, maxHeight = 300, quality = 0
     const reader = new FileReader();
     reader.onerror = err => reject(err);
     reader.onload = e => {
+      const result = e.target?.result;
+      if (typeof result !== 'string') {
+        return reject(new Error('Failed to read file as data URL.'));
+      }
+
       const img = new Image();
       img.onerror = err => reject(err);
       img.onload = () => {
@@ -30,14 +40,14 @@ export function compressImage(file, maxWidth = 300, maxHeight = 300, quality = 0
 
         const ctx = canvas.getContext('2d');
         if (!ctx) {
-          return resolve(e.target.result);
+          return resolve(result);
         }
 
         ctx.drawImage(img, 0, 0, width, height);
         const dataUrl = canvas.toDataURL('image/jpeg', quality);
         resolve(dataUrl);
       };
-      img.src = e.target.result;
+      img.src = result;
     };
     reader.readAsDataURL(file);
   });

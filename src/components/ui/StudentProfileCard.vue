@@ -67,53 +67,67 @@
   </div>
 </template>
 
-<script>
-export default {
-  name: 'StudentProfileCard',
-  props: {
-    student: {
-      type: Object,
-      required: true
-    }
-  },
-  computed: {
-    avatarInitials() {
-      if (!this.student || !this.student.fullName) return '?';
-      return this.student.fullName
-        .split(' ')
-        .filter(n => Boolean(n))
-        .map(n => n[0])
-        .slice(0, 2)
-        .join('')
-        .toUpperCase();
-    },
-    genderIcon() {
-      if (this.student.gender === 'Male') return '👦';
-      if (this.student.gender === 'Female') return '👧';
-      return '🧑';
-    },
-    formattedDob() {
-      if (!this.student.dob) return '';
-      try {
-        const date = new Date(this.student.dob);
-        return date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
-      } catch {
-        return this.student.dob;
-      }
-    },
-    studentAge() {
-      if (!this.student.dob) return 0;
-      const birthDate = new Date(this.student.dob);
-      const today = new Date();
-      let age = today.getFullYear() - birthDate.getFullYear();
-      const m = today.getMonth() - birthDate.getMonth();
-      if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
-        age--;
-      }
-      return Math.max(0, age);
-    }
-  }
+<script setup lang="ts">
+import { computed } from 'vue';
+
+export interface StudentProfile {
+  id?: number;
+  fullName: string;
+  gender?: string;
+  dob?: string;
+  bloodGroup?: string;
+  position?: number;
+  allergies?: string;
+  gName?: string;
+  gNumber?: string;
+  fName?: string;
+  mName?: string;
+  passport?: string | null;
+  [key: string]: any;
 }
+
+const props = defineProps<{
+  student: StudentProfile | null;
+}>();
+
+const avatarInitials = computed<string>(() => {
+  if (!props.student || !props.student.fullName) return '?';
+  return props.student.fullName
+    .split(' ')
+    .filter(Boolean)
+    .map(n => n[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
+});
+
+const genderIcon = computed<string>(() => {
+  if (props.student?.gender === 'Male') return '👦';
+  if (props.student?.gender === 'Female') return '👧';
+  return '🧑';
+});
+
+const formattedDob = computed<string>(() => {
+  if (!props.student?.dob) return '';
+  try {
+    const date = new Date(props.student.dob);
+    return date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+  } catch {
+    return props.student.dob;
+  }
+});
+
+const studentAge = computed<number>(() => {
+  if (!props.student?.dob) return 0;
+  const birthDate = new Date(props.student.dob);
+  const today = new Date();
+  let age = today.getFullYear() - birthDate.getFullYear();
+  const m = today.getMonth() - birthDate.getMonth();
+  if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
+    age--;
+  }
+  return Math.max(0, age);
+});
 </script>
 
 <style scoped>

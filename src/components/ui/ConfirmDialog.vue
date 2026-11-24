@@ -23,49 +23,36 @@
   </div>
 </template>
 
-<script>
-export default {
-  name: 'ConfirmDialog',
-  props: {
-    visible: {
-      type: Boolean,
-      default: false
-    },
-    title: {
-      type: String,
-      default: 'Confirm Action'
-    },
-    message: {
-      type: String,
-      default: 'Are you sure you want to proceed?'
-    },
-    confirmText: {
-      type: String,
-      default: 'Confirm'
-    },
-    cancelText: {
-      type: String,
-      default: 'Cancel'
-    },
-    type: {
-      type: String,
-      default: 'danger' // 'danger' | 'info'
-    }
-  },
-  emits: ['confirm', 'cancel'],
-  data() {
-    return {
-      titleId: 'confirm-dialog-title'
-    };
-  },
-  methods: {
-    confirm() {
-      this.$emit('confirm');
-    },
-    cancel() {
-      this.$emit('cancel');
-    }
-  }
+<script setup lang="ts">
+const titleId = 'confirm-dialog-title';
+
+withDefaults(defineProps<{
+  visible?: boolean;
+  title?: string;
+  message?: string;
+  confirmText?: string;
+  cancelText?: string;
+  type?: 'danger' | 'info';
+}>(), {
+  visible: false,
+  title: 'Confirm Action',
+  message: 'Are you sure you want to proceed?',
+  confirmText: 'Confirm',
+  cancelText: 'Cancel',
+  type: 'danger'
+});
+
+const emit = defineEmits<{
+  (e: 'confirm'): void;
+  (e: 'cancel'): void;
+}>();
+
+function confirm(): void {
+  emit('confirm');
+}
+
+function cancel(): void {
+  emit('cancel');
 }
 </script>
 

@@ -51,63 +51,58 @@
   </div>
 </template>
 
-<script>
+<script setup lang="ts">
+import { ref, reactive, onMounted } from 'vue';
 import db from '../db';
 import { showToast } from '../utils/toast';
 
-export default {
-  name: 'SettingsView',
-  data() {
-    return {
-      settingsId: null,
-      form: {
-        name: '',
-        logoUrl: ''
-      },
-      saving: false,
-      imageLoadError: false
-    };
-  },
-  async created() {
-    await this.loadSettings();
-  },
-  methods: {
-    async loadSettings() {
-      try {
-        const list = await db.schoolSettings.toArray();
-        if (list.length > 0) {
-          const setting = list[0];
-          this.settingsId = setting.id;
-          this.form.name = setting.name || '';
-          this.form.logoUrl = setting.logoUrl || '';
-        }
-      } catch (err) {
-        console.error('Failed to load settings:', err);
-      }
-    },
-    async saveSettings() {
-      this.saving = true;
-      try {
-        if (this.settingsId) {
-          await db.schoolSettings.update(this.settingsId, {
-            name: this.form.name,
-            logoUrl: this.form.logoUrl
-          });
-        } else {
-          const newId = await db.schoolSettings.add({
-            name: this.form.name,
-            logoUrl: this.form.logoUrl
-          });
-          this.settingsId = newId;
-        }
-        showToast('School settings saved successfully!', 'success');
-      } catch (err) {
-        console.error('Failed to save settings:', err);
-        showToast('Failed to save settings.', 'error');
-      } finally {
-        this.saving = false;
-      }
+const settingsId = ref<number | null>(null);
+const form = reactive({
+  name: '',
+  logoUrl: ''
+});
+const saving = ref(false);
+const imageLoadError = ref(false);
+
+onMounted(async () => {
+  await loadSettings();
+});
+
+async function loadSettings(): Promise<void> {
+  try {
+    const list = await (db as any).schoolSettings.toArray();
+    if (list.length > 0) {
+      const setting = list[0];
+      settingsId.value = setting.id;
+      form.name = setting.name || '';
+      form.logoUrl = setting.logoUrl || '';
     }
+  } catch (err) {
+    console.error('Failed to load settings:', err);
+  }
+}
+
+async function saveSettings(): Promise<void> {
+  saving.value = true;
+  try {
+    if (settingsId.value) {
+      await (db as any).schoolSettings.update(settingsId.value, {
+        name: form.name,
+        logoUrl: form.logoUrl
+      });
+    } else {
+      const newId = await (db as any).schoolSettings.add({
+        name: form.name,
+        logoUrl: form.logoUrl
+      });
+      settingsId.value = newId;
+    }
+    showToast('School settings saved successfully!', 'success');
+  } catch (err) {
+    console.error('Failed to save settings:', err);
+    showToast('Failed to save settings.', 'error');
+  } finally {
+    saving.value = false;
   }
 }
 </script>

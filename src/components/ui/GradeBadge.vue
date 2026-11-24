@@ -7,32 +7,29 @@
   </span>
 </template>
 
-<script>
-export default {
-  name: 'GradeBadge',
-  props: {
-    grade: {
-      type: String,
-      default: ''
-    }
-  },
-  computed: {
-    badgeClass() {
-      if (!this.grade) return 'grade-none';
-      const clean = this.grade.trim().toUpperCase();
-      switch (clean) {
-        case 'A+': return 'grade-a-plus';
-        case 'A':  return 'grade-a';
-        case 'B':  return 'grade-b';
-        case 'C':  return 'grade-c';
-        case 'D':  return 'grade-d';
-        case 'E':  return 'grade-e';
-        case 'F':  return 'grade-f';
-        default:   return 'grade-default';
-      }
-    }
+<script setup lang="ts">
+import { computed } from 'vue';
+
+const props = withDefaults(defineProps<{
+  grade?: string;
+}>(), {
+  grade: ''
+});
+
+const badgeClass = computed<string>(() => {
+  if (!props.grade) return 'grade-none';
+  const clean = props.grade.trim().toUpperCase();
+  switch (clean) {
+    case 'A+': return 'grade-a-plus';
+    case 'A':  return 'grade-a';
+    case 'B':  return 'grade-b';
+    case 'C':  return 'grade-c';
+    case 'D':  return 'grade-d';
+    case 'E':  return 'grade-e';
+    case 'F':  return 'grade-f';
+    default:   return 'grade-default';
   }
-}
+});
 </script>
 
 <style scoped>
