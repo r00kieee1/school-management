@@ -4,7 +4,10 @@
 
     <div class="scores-card">
       <div class="scores-header">
-        <h2 class="scores-title">Academic Scores & Grades</h2>
+        <div>
+          <h2 class="scores-title">Academic Scores & Grades</h2>
+          <p class="scores-period">{{ periodLabel(period) }}</p>
+        </div>
         <span class="scores-count">{{ results.length }} Subjects Recorded</span>
       </div>
 
@@ -94,7 +97,9 @@
 import { ref, computed, onMounted, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import db from '../db';
-import { rankStudents } from '../utils/grading';
+import { getTermResult, saveTermResult } from '../data/results';
+import { usePeriod } from '../composables/usePeriod';
+import { periodLabel } from '../utils/terms';
 import { showToast } from '../utils/toast';
 import { getSubjectsForSection } from '../utils/subjects';
 import { exportStudentCSV } from '../utils/export';
@@ -105,6 +110,7 @@ import ReportCard from './ui/ReportCard.vue';
 
 const route = useRoute();
 const { validateTestMark, validateExamMark } = useGrading();
+const { period, ready } = usePeriod();
 
 const sectionName = computed<string>(() => (route.params.sectionName as string) || '');
 const className = computed<string>(() => (route.params.className as string) || '');
@@ -122,7 +128,7 @@ onMounted(async () => {
   await getStudentDetails();
 });
 
-watch(studentId, async () => {
+watch([studentId, period], async () => {
   await getStudentDetails();
 });
 
@@ -133,8 +139,10 @@ async function getStudentDetails(): Promise<void> {
 
   const found = await (db as any).students.get(studentId.value);
   if (found) {
-    student.value = found;
-    const savedSubjects: SubjectResult[] = Array.isArray(found.subjects) ? found.subjects : [];
+    await ready;
+    const saved = await getTermResult(studentId.value, period.value);
+    student.value = { ...found, position: saved?.position };
+    const savedSubjects = (saved?.subjects || []).map(s => ({ ...s })) as SubjectResult[];
 
     results.value = savedSubjects.length > 0
       ? savedSubjects
@@ -179,10 +187,11 @@ async function saveScores(): Promise<void> {
 
   if (student.value && studentId.value) {
     try {
-      // Vue's reactive proxies cannot be stored in IndexedDB, so save plain copies.
-      const subjects = results.value.map(r => ({ ...r }));
-      await (db as any).students.update(studentId.value, { subjects });
-      await calculatePositions();
+      await saveTermResult(
+        { id: studentId.value, section: sectionName.value, class: className.value },
+        period.value,
+        results.value
+      );
       await getStudentDetails();
       showToast('Academic scores saved successfully!', 'success');
     } catch (err) {
@@ -190,18 +199,6 @@ async function saveScores(): Promise<void> {
       showToast('Failed to save scores. Please try again.', 'error');
     }
   }
-}
-
-async function calculatePositions(): Promise<void> {
-  const studentsInClass = await (db as any).students
-    .where({ section: sectionName.value, class: className.value })
-    .toArray();
-
-  const ranked = rankStudents(studentsInClass);
-
-  await Promise.all(ranked.map(s =>
-    (db as any).students.update(s.id, { position: s.position })
-  ));
 }
 
 function handleExportCSV(): void {
@@ -237,6 +234,12 @@ function handleExportCSV(): void {
   font-weight: 700;
   color: var(--color-text);
   margin: 0;
+}
+
+.scores-period {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  margin: var(--space-1) 0 0;
 }
 
 .scores-count {

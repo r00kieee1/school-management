@@ -253,11 +253,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue';
+import { ref, reactive, computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import db from "../db";
 import './ClassPage.css';
-import { rankStudents } from '../utils/grading';
+import { classPositions, deleteStudentResults } from '../data/results';
+import { usePeriod } from '../composables/usePeriod';
 import { showToast } from '../utils/toast';
 import { compressImage } from '../utils/imageUtils';
 import ConfirmDialog from './ui/ConfirmDialog.vue';
@@ -286,6 +287,7 @@ const router = useRouter();
 const sectionName = ref<string>((route.params.sectionName as string) || '');
 const className = ref<string>((route.params.className as string) || '');
 const students = ref<StudentData[]>([]);
+const { period, ready } = usePeriod();
 
 const emptyStudent = (): StudentData => ({
   fullName: "", gender: "", dob: "", mName: "", fName: "",
@@ -342,6 +344,10 @@ onMounted(async () => {
   await getStudents();
 });
 
+watch(period, async () => {
+  await getStudents();
+});
+
 function getInitials(name?: string): string {
   if (!name) return '?';
   return name
@@ -355,9 +361,12 @@ function getInitials(name?: string): string {
 
 async function getStudents(): Promise<void> {
   try {
-    students.value = await (db as any).students
-      .where({ section: sectionName.value, class: className.value })
-      .toArray();
+    const cls = { section: sectionName.value, class: className.value };
+    const list: StudentData[] = await (db as any).students.where(cls).toArray();
+    await ready;
+    // Positions belong to the term in use, not to the student record.
+    const positions = await classPositions(cls, period.value);
+    students.value = list.map(s => ({ ...s, position: s.id !== undefined ? positions.get(s.id) : undefined }));
   } catch (err) {
     console.error("Failed to load students:", err);
   }
@@ -380,12 +389,13 @@ async function saveStudent(): Promise<void> {
 
   const passportBase64 = typeof newStudent.passport === 'string' ? newStudent.passport : "";
   const isEditing = Boolean(editingStudentId.value);
-  const studentData = {
+  const studentData: StudentData = {
     ...newStudent,
     passport: passportBase64,
     section: sectionName.value,
     class: className.value,
   };
+  delete studentData.position;
 
   try {
     if (isEditing && editingStudentId.value) {
@@ -442,23 +452,13 @@ async function handleConfirmDelete(): Promise<void> {
   if (!id) return;
   try {
     await (db as any).students.delete(id);
-    await recalculateRanks();
+    await deleteStudentResults(id);
     await getStudents();
     showToast('Student deleted successfully', 'info');
   } catch (err) {
     console.error("Failed to delete student:", err);
     showToast('Failed to delete student', 'error');
   }
-}
-
-async function recalculateRanks(): Promise<void> {
-  const list = await (db as any).students
-    .where({ section: sectionName.value, class: className.value })
-    .toArray();
-  const ranked = rankStudents(list);
-  await Promise.all(ranked.map(s =>
-    (db as any).students.update(s.id, { position: s.position })
-  ));
 }
 
 function goToStudent(studentId?: number): void {

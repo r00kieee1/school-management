@@ -12,6 +12,7 @@
         </div>
         <div class="header-right">
           <Breadcrumb :crumbs="breadcrumbs" />
+          <TermPicker />
           <router-link to="/settings" class="settings-link" title="School Settings & Branding" aria-label="School Settings">
             ⚙️
           </router-link>
@@ -32,6 +33,7 @@ import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import Breadcrumb from './components/ui/Breadcrumb.vue';
 import ToastNotification from './components/ui/ToastNotification.vue';
+import TermPicker from './components/ui/TermPicker.vue';
 
 interface BreadcrumbItem {
   label: string;
