@@ -10,6 +10,7 @@
           </router-link>
           <h1 class="brand-title">School Management System</h1>
         </div>
+        <Breadcrumb :crumbs="breadcrumbs" />
       </div>
     </header>
 
@@ -20,8 +21,56 @@
 </template>
 
 <script>
+import Breadcrumb from './components/ui/Breadcrumb.vue';
+
 export default {
-  name: 'App'
+  name: 'App',
+  components: {
+    Breadcrumb
+  },
+  computed: {
+    breadcrumbs() {
+      const crumbs = [{ label: 'Home', to: '/' }];
+      const { path, params } = this.$route;
+
+      if (path === '/') {
+        return crumbs;
+      }
+
+      if (path === '/settings') {
+        crumbs.push({ label: 'Settings' });
+        return crumbs;
+      }
+
+      if (params.sectionName) {
+        const secTo = params.className || params.studentId ? `/section/${params.sectionName}` : null;
+        crumbs.push({
+          label: params.sectionName,
+          to: secTo
+        });
+      }
+
+      if (params.className) {
+        const classTo = params.studentId ? `/class/${params.sectionName}/${params.className}` : null;
+        crumbs.push({
+          label: params.className,
+          to: classTo
+        });
+      }
+
+      if (params.studentId) {
+        crumbs.push({
+          label: 'Student Details'
+        });
+      }
+
+      if (crumbs.length === 1 && path !== '/') {
+        crumbs.push({ label: 'Page' });
+      }
+
+      return crumbs;
+    }
+  }
 }
 </script>
 
