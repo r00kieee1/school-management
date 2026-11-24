@@ -1,0 +1,86 @@
+// Reads and writes term results: one row per student per session and term,
+// holding that term's scores and the student's position in the class.
+
+import db from '../db';
+import { rankStudents } from '../utils/grading';
+import type { Period } from '../utils/terms';
+import type { TermResultRow } from './legacy';
+
+export type { TermResultRow } from './legacy';
+
+interface ClassRef {
+  section: string;
+  class: string;
+}
+
+const results = () => (db as any).results;
+
+export async function getTermResult(studentId: number, period: Period): Promise<TermResultRow | undefined> {
+  return results()
+    .where('[studentId+session+term]')
+    .equals([studentId, period.session, period.term])
+    .first();
+}
+
+export async function getSessionResults(studentId: number, session: string): Promise<TermResultRow[]> {
+  const rows: TermResultRow[] = await results().where('studentId').equals(studentId).toArray();
+  return rows.filter(row => row.session === session).sort((a, b) => a.term - b.term);
+}
+
+// Saves a student's scores for a term, replacing any saved before, then
+// re-ranks the class for that term.
+export async function saveTermResult(
+  student: ClassRef & { id: number },
+  period: Period,
+  subjects: TermResultRow['subjects']
+): Promise<void> {
+  const existing = await getTermResult(student.id, period);
+  const plain = subjects.map(s => ({ ...s }));
+  if (existing?.id !== undefined) {
+    await results().update(existing.id, { subjects: plain, section: student.section, class: student.class });
+  } else {
+    await results().add({
+      studentId: student.id,
+      section: student.section,
+      class: student.class,
+      session: period.session,
+      term: period.term,
+      subjects: plain,
+    });
+  }
+  await rankClass(student, period);
+}
+
+async function classRows(cls: ClassRef, period: Period): Promise<TermResultRow[]> {
+  return results()
+    .where('[section+class+session+term]')
+    .equals([cls.section, cls.class, period.session, period.term])
+    .toArray();
+}
+
+// Works out and stores each student's position in a class for one term.
+export async function rankClass(cls: ClassRef, period: Period): Promise<void> {
+  const rows = await classRows(cls, period);
+  const ranked = rankStudents(rows);
+  await Promise.all(ranked.map(r => results().update(r.id, { position: r.position })));
+}
+
+// Each student's position in a class for one term, keyed by student id.
+export async function classPositions(cls: ClassRef, period: Period): Promise<Map<number, number>> {
+  const rows = await classRows(cls, period);
+  const positions = new Map<number, number>();
+  for (const row of rows) {
+    if (typeof row.position === 'number') positions.set(row.studentId, row.position);
+  }
+  return positions;
+}
+
+// Removes every result of a student and re-ranks each class and term the
+// student had been ranked in.
+export async function deleteStudentResults(studentId: number): Promise<void> {
+  const rows: TermResultRow[] = await results().where('studentId').equals(studentId).toArray();
+  await results().bulkDelete(rows.map(row => row.id));
+  for (const row of rows) {
+    await rankClass(row, { session: row.session, term: row.term });
+  }
+}
