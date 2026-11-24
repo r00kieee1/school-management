@@ -179,7 +179,9 @@ async function saveScores(): Promise<void> {
 
   if (student.value && studentId.value) {
     try {
-      await (db as any).students.update(studentId.value, { subjects: results.value });
+      // Vue's reactive proxies cannot be stored in IndexedDB, so save plain copies.
+      const subjects = results.value.map(r => ({ ...r }));
+      await (db as any).students.update(studentId.value, { subjects });
       await calculatePositions();
       await getStudentDetails();
       showToast('Academic scores saved successfully!', 'success');
