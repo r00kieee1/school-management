@@ -16,6 +16,7 @@
             <th>Exam Mark (Max 60)</th>
             <th>Total</th>
             <th>Grade</th>
+            <th style="width: 60px; text-align: center;">Action</th>
           </tr>
         </thead>
         <tbody>
@@ -23,7 +24,14 @@
             <td>
               <select v-model="result.subject">
                 <option disabled value="">Select a subject</option>
-                <option v-for="subject in subjects" :key="subject">{{ subject }}</option>
+                <option
+                  v-for="subject in subjects"
+                  :key="subject"
+                  :value="subject"
+                  :disabled="isSubjectSelected(subject, index)"
+                >
+                  {{ subject }}{{ isSubjectSelected(subject, index) ? ' (Selected)' : '' }}
+                </option>
               </select>
             </td>
             <td>
@@ -46,6 +54,17 @@
             </td>
             <td>{{ result.total }}</td>
             <td><GradeBadge :grade="result.grade" /></td>
+            <td style="text-align: center;">
+              <button
+                type="button"
+                class="btn-remove-row"
+                @click="removeRow(index)"
+                title="Remove subject row"
+                aria-label="Remove subject row"
+              >
+                ✕
+              </button>
+            </td>
           </tr>
         </tbody>
       </table>
@@ -116,6 +135,16 @@ export default {
       if (this.results.length < 10) {
         this.results.push({ subject: '', testMark: null, examMark: null, total: 0, grade: '', gradeColor: '' });
       }
+    },
+    removeRow(index) {
+      if (this.results.length <= 1) {
+        this.results = [{ subject: '', testMark: null, examMark: null, total: 0, grade: '', gradeColor: '' }];
+      } else {
+        this.results.splice(index, 1);
+      }
+    },
+    isSubjectSelected(subject, currentIndex) {
+      return this.results.some((res, idx) => idx !== currentIndex && res.subject === subject);
     },
     async saveScores() {
       // Validate inputs
@@ -271,6 +300,22 @@ select:focus, input:focus {
 button:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+
+.btn-remove-row {
+  background: transparent;
+  color: var(--color-text-muted);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: 4px 8px;
+  cursor: pointer;
+  font-size: var(--font-size-xs);
+  transition: all var(--transition-fast);
+}
+.btn-remove-row:hover {
+  background: #FEE2E2;
+  color: var(--color-danger);
+  border-color: #FECACA;
 }
 
 .empty-state {
