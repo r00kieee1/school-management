@@ -75,7 +75,7 @@
       <div class="actions-row">
         <button @click="addRow" :disabled="results.length >= 10" class="btn-secondary">+ Add Subject</button>
         <button @click="saveScores" class="btn-primary">💾 Save Scores</button>
-        <button @click="showReportModal = true" class="btn-secondary">🖨 Print Report Card</button>
+        <button @click="openReport" class="btn-secondary">🖨 Print Report Card</button>
         <button @click="handleExportCSV" class="btn-secondary">📥 Export CSV</button>
       </div>
     </div>
@@ -85,6 +85,8 @@
       v-if="showReportModal"
       :student="student"
       :results="results"
+      :period="period"
+      :session="sessionSummary"
       @close="showReportModal = false"
     />
   </div>
@@ -97,9 +99,9 @@
 import { ref, computed, onMounted, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import db from '../db';
-import { getTermResult, saveTermResult } from '../data/results';
+import { getTermResult, getSessionResults, saveTermResult } from '../data/results';
 import { usePeriod } from '../composables/usePeriod';
-import { periodLabel } from '../utils/terms';
+import { periodLabel, summarizeSession, type SessionSummary } from '../utils/terms';
 import { showToast } from '../utils/toast';
 import { getSubjectsForSection } from '../utils/subjects';
 import { exportStudentCSV } from '../utils/export';
@@ -119,6 +121,7 @@ const studentId = computed<number>(() => Number(route.params.studentId));
 const student = ref<StudentProfile | null>(null);
 const results = ref<SubjectResult[]>([]);
 const showReportModal = ref<boolean>(false);
+const sessionSummary = ref<SessionSummary | null>(null);
 
 const subjects = computed<string[]>(() => {
   return getSubjectsForSection(sectionName.value);
@@ -201,10 +204,27 @@ async function saveScores(): Promise<void> {
   }
 }
 
+// The report card sums up the session from the saved terms, with the scores
+// on screen standing in for the term in use.
+async function openReport(): Promise<void> {
+  try {
+    const saved = await getSessionResults(studentId.value, period.value.session);
+    const otherTerms = saved.filter(row => row.term !== period.value.term);
+    sessionSummary.value = summarizeSession([
+      ...otherTerms,
+      { term: period.value.term, subjects: results.value },
+    ]);
+  } catch (err) {
+    console.error('Failed to load the session summary:', err);
+    sessionSummary.value = null;
+  }
+  showReportModal.value = true;
+}
+
 function handleExportCSV(): void {
   if (!student.value) return;
   try {
-    exportStudentCSV(student.value, results.value);
+    exportStudentCSV(student.value, results.value, period.value);
     showToast('Academic report exported to CSV successfully!', 'success');
   } catch (err) {
     console.error('Failed to export CSV:', err);
