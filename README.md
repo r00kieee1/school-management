@@ -1,41 +1,33 @@
-# school-management
+# School Management
 
-A local-first school management app (Vue 3 + Vite, data stored client-side in IndexedDB via Dexie). No backend or login required.
+A school records app that runs entirely in the browser. It keeps classes, students and scores, works out grades and class positions, and prints report cards. Data is stored on the device in IndexedDB, so there is no server and no login.
 
-## Project setup
+## Features
+
+- **Sections and classes** for Nursery, Primary and Secondary, each with its own subject list
+- **Student profiles** with a passport photo (compressed on upload), date of birth and allergies
+- **Scores per term**: test (40) and exam (60) marks for each subject, across three terms and any session
+- **Grades and class positions**, worked out again whenever scores change or a student is removed
+- **Report cards** with the school's name and logo, for one term or the session so far, ready to print
+- **CSV export** of a student's results
+
+## Run it
+
+Needs Node 20 or later.
+
 ```
 npm install
-```
-
-### Compile and hot-reload for development
-```
 npm run dev
 ```
 
-### Compile and minify for production
-```
-npm run build
-```
+| Command | What it does |
+|---|---|
+| `npm run build` | Type-check and build for production |
+| `npm run test` | Run the unit tests |
+| `npm run lint` | Lint the source |
 
-### Preview the production build locally
-```
-npm run preview
-```
+## Built with
 
-### Run unit tests
-```
-npm run test
-```
+Vue 3, TypeScript, Vite, Vue Router, Dexie and Vitest.
 
-### Run unit tests in watch mode
-```
-npm run test:watch
-```
-
-### Lint files
-```
-npm run lint
-```
-
-### Customize configuration
-See the [Vite configuration reference](https://vite.dev/config/).
+This is a rebuild of an earlier plain HTML, CSS and JavaScript version, [Report-system](https://github.com/r00kieee1/Report-system). The original plan for the rebuild is in [docs/implementation_plan.md](docs/implementation_plan.md).
