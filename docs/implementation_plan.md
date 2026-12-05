@@ -5,7 +5,7 @@
 
 ## Status
 
-18 of the 19 planned improvements are merged. The remaining one is PR 19, the component tests.
+All 19 planned improvements are merged.
 
 | # | Branch | Outcome |
 |---|--------|---------|
@@ -27,7 +27,7 @@
 | 16 | `feat/404-route` | Merged in #26 |
 | 17 | `refactor/composition-api` | Merged in #27 (as `refactor/composition-api-ts`) |
 | 18 | `chore/cleanup-scaffold` | Merged in #14 (as `chore/cleanup-scaffold-readme-ci`) |
-| 19 | `test/expand-coverage` | Not done: no component tests yet |
+| 19 | `test/expand-coverage` | Merged in #36 |
 
 ---
 
