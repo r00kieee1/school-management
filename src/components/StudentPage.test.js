@@ -1,0 +1,271 @@
+// @vitest-environment jsdom
+import 'fake-indexeddb/auto';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { mount, flushPromises } from '@vue/test-utils';
+import db from '../db';
+import { saveTermResult } from '../data/results';
+import { usePeriod } from '../composables/usePeriod';
+import { PRIMARY_SUBJECTS } from '../utils/subjects';
+import { toastState, hideToast } from '../utils/toast';
+import StudentPage from './StudentPage.vue';
+
+const route = { params: {} };
+
+vi.mock('vue-router', () => ({
+  useRoute: () => route,
+}));
+
+const cls = { section: 'Primary', class: 'Primary 1' };
+const { period, setPeriod } = usePeriod();
+const firstTerm = { session: period.value.session, term: 1 };
+
+// Dexie runs on real timers, so wait for the page to finish what it started.
+async function settle(check) {
+  await vi.waitFor(async () => {
+    await flushPromises();
+    check();
+  });
+}
+
+async function addStudent(fullName) {
+  return db.students.add({ fullName, gender: 'Female', bloodGroup: 'O+', dob: '2018-03-04', ...cls });
+}
+
+async function mountPage(studentId) {
+  route.params = { sectionName: cls.section, className: cls.class, studentId: String(studentId) };
+  const wrapper = mount(StudentPage, { attachTo: document.body });
+  await settle(() => expect(wrapper.find('tbody tr').exists()).toBe(true));
+  return wrapper;
+}
+
+const row = (wrapper, index) => wrapper.findAll('tbody tr')[index];
+const cells = (wrapper, index) => row(wrapper, index).findAll('td').map(td => td.text());
+const button = (wrapper, label) => wrapper.findAll('.actions-row button').find(b => b.text().includes(label));
+
+async function enter(wrapper, index, subject, testMark, examMark) {
+  await row(wrapper, index).find('select').setValue(subject);
+  const [test, exam] = row(wrapper, index).findAll('input');
+  await test.setValue(testMark);
+  await exam.setValue(examMark);
+}
+
+let wrapper;
+let amina;
+
+beforeEach(async () => {
+  await db.students.clear();
+  await db.results.clear();
+  await setPeriod(firstTerm);
+  hideToast();
+  amina = await addStudent('Amina Bello');
+});
+
+afterEach(() => {
+  wrapper?.unmount();
+});
+
+describe('opening a student', () => {
+  it('says so when the student does not exist', async () => {
+    route.params = { sectionName: cls.section, className: cls.class, studentId: '9999' };
+    wrapper = mount(StudentPage);
+    await flushPromises();
+
+    expect(wrapper.text()).toBe('Student not found.');
+  });
+
+  it('starts with one empty row offering the section\'s subjects', async () => {
+    wrapper = await mountPage(amina);
+
+    expect(wrapper.findAll('tbody tr')).toHaveLength(1);
+    expect(wrapper.find('.scores-count').text()).toBe('1 Subjects Recorded');
+    const offered = row(wrapper, 0).findAll('option').slice(1).map(o => o.text());
+    expect(offered).toEqual(PRIMARY_SUBJECTS);
+  });
+
+  it('shows the scores saved for the term in use', async () => {
+    await saveTermResult({ id: amina, ...cls }, firstTerm, [
+      { subject: 'Mathematics', testMark: 30, examMark: 45, total: 75, grade: 'A' },
+    ]);
+    wrapper = await mountPage(amina);
+
+    expect(row(wrapper, 0).find('select').element.value).toBe('Mathematics');
+    expect(row(wrapper, 0).findAll('input').map(i => i.element.value)).toEqual(['30', '45']);
+    expect(cells(wrapper, 0).slice(3, 5)).toEqual(['75', 'A']);
+    expect(wrapper.find('.scores-period').text()).toBe(`${firstTerm.session} · First Term`);
+  });
+});
+
+describe('entering marks', () => {
+  it('keeps the mark fields locked until a subject is picked', async () => {
+    wrapper = await mountPage(amina);
+    const inputs = () => row(wrapper, 0).findAll('input').map(i => i.element.disabled);
+
+    expect(inputs()).toEqual([true, true]);
+    await row(wrapper, 0).find('select').setValue('Mathematics');
+    expect(inputs()).toEqual([false, false]);
+  });
+
+  it('adds the test and exam marks and grades the total', async () => {
+    wrapper = await mountPage(amina);
+    await enter(wrapper, 0, 'Mathematics', 35, 50);
+
+    expect(cells(wrapper, 0).slice(3, 5)).toEqual(['85', 'A']);
+  });
+
+  it('raises negative marks to zero', async () => {
+    wrapper = await mountPage(amina);
+    await enter(wrapper, 0, 'Mathematics', -5, -1);
+
+    expect(row(wrapper, 0).findAll('input').map(i => i.element.value)).toEqual(['0', '0']);
+    expect(cells(wrapper, 0).slice(3, 5)).toEqual(['0', 'F']);
+  });
+
+  it('caps the test mark at 40 and the exam mark at 60', async () => {
+    wrapper = await mountPage(amina);
+    await enter(wrapper, 0, 'Mathematics', 55, 99);
+
+    expect(row(wrapper, 0).findAll('input').map(i => i.element.value)).toEqual(['40', '60']);
+    expect(cells(wrapper, 0).slice(3, 5)).toEqual(['100', 'A+']);
+  });
+});
+
+describe('subject rows', () => {
+  it('does not offer a subject already picked in another row', async () => {
+    wrapper = await mountPage(amina);
+    await row(wrapper, 0).find('select').setValue('Mathematics');
+    await button(wrapper, 'Add Subject').trigger('click');
+
+    const maths = sel => sel.findAll('option').find(o => o.element.value === 'Mathematics');
+    const second = maths(row(wrapper, 1).find('select'));
+    expect(second.element.disabled).toBe(true);
+    expect(second.text()).toBe('Mathematics (Selected)');
+    expect(maths(row(wrapper, 0).find('select')).element.disabled).toBe(false);
+  });
+
+  it('stops at ten rows', async () => {
+    wrapper = await mountPage(amina);
+    const add = button(wrapper, 'Add Subject');
+    for (let i = 0; i < 9; i++) await add.trigger('click');
+
+    expect(wrapper.findAll('tbody tr')).toHaveLength(10);
+    expect(add.element.disabled).toBe(true);
+  });
+
+  it('removes the chosen row, and clears the row when it is the only one', async () => {
+    wrapper = await mountPage(amina);
+    await enter(wrapper, 0, 'Mathematics', 35, 50);
+    await button(wrapper, 'Add Subject').trigger('click');
+    await enter(wrapper, 1, 'English Language', 20, 30);
+
+    await row(wrapper, 0).find('.btn-remove-row').trigger('click');
+    expect(wrapper.findAll('tbody tr')).toHaveLength(1);
+    expect(row(wrapper, 0).find('select').element.value).toBe('English Language');
+
+    await row(wrapper, 0).find('.btn-remove-row').trigger('click');
+    expect(wrapper.findAll('tbody tr')).toHaveLength(1);
+    expect(row(wrapper, 0).find('select').element.value).toBe('');
+    expect(cells(wrapper, 0)[3]).toBe('0');
+  });
+});
+
+describe('saving scores', () => {
+  it('refuses a row with no subject and saves nothing', async () => {
+    wrapper = await mountPage(amina);
+    await button(wrapper, 'Save Scores').trigger('click');
+    await flushPromises();
+
+    expect(toastState).toMatchObject({
+      visible: true,
+      type: 'error',
+      message: 'Please enter correct data for all fields before saving.',
+    });
+    expect(await db.results.count()).toBe(0);
+  });
+
+  it('refuses a subject with a mark left empty', async () => {
+    wrapper = await mountPage(amina);
+    await row(wrapper, 0).find('select').setValue('Mathematics');
+    await row(wrapper, 0).findAll('input')[0].setValue(35);
+    await button(wrapper, 'Save Scores').trigger('click');
+    await flushPromises();
+
+    expect(toastState.type).toBe('error');
+    expect(await db.results.count()).toBe(0);
+  });
+
+  it('stores the scores against the student, class, session and term', async () => {
+    wrapper = await mountPage(amina);
+    await enter(wrapper, 0, 'Mathematics', 35, 50);
+    await button(wrapper, 'Add Subject').trigger('click');
+    await enter(wrapper, 1, 'English Language', 20, 30);
+    await button(wrapper, 'Save Scores').trigger('click');
+
+    await settle(() => expect(toastState.message).toBe('Academic scores saved successfully!'));
+    const saved = await db.results.toArray();
+    expect(saved).toHaveLength(1);
+    expect(saved[0]).toMatchObject({
+      studentId: amina,
+      section: 'Primary',
+      class: 'Primary 1',
+      session: firstTerm.session,
+      term: 1,
+      position: 1,
+    });
+    expect(saved[0].subjects.map(s => [s.subject, s.testMark, s.examMark, s.total, s.grade])).toEqual([
+      ['Mathematics', 35, 50, 85, 'A'],
+      ['English Language', 20, 30, 50, 'C'],
+    ]);
+  });
+
+  it('replaces the term\'s earlier scores instead of adding a second set', async () => {
+    wrapper = await mountPage(amina);
+    await enter(wrapper, 0, 'Mathematics', 10, 20);
+    await button(wrapper, 'Save Scores').trigger('click');
+    await settle(() => expect(toastState.visible).toBe(true));
+    hideToast();
+
+    await enter(wrapper, 0, 'Mathematics', 35, 50);
+    await button(wrapper, 'Save Scores').trigger('click');
+    await settle(() => expect(toastState.visible).toBe(true));
+
+    const saved = await db.results.toArray();
+    expect(saved).toHaveLength(1);
+    expect(saved[0].subjects[0].total).toBe(85);
+  });
+
+  it('re-ranks the class and shows the student\'s new position', async () => {
+    const bola = await addStudent('Bola Ade');
+    const chidi = await addStudent('Chidi Okafor');
+    await saveTermResult({ id: bola, ...cls }, firstTerm, [{ subject: 'Mathematics', total: 90 }]);
+    await saveTermResult({ id: chidi, ...cls }, firstTerm, [{ subject: 'Mathematics', total: 40 }]);
+
+    wrapper = await mountPage(amina);
+    expect(wrapper.find('.position-badge').exists()).toBe(false);
+
+    await enter(wrapper, 0, 'Mathematics', 30, 40);
+    await button(wrapper, 'Save Scores').trigger('click');
+    await settle(() => expect(wrapper.find('.position-badge').text()).toContain('Rank #2'));
+
+    await enter(wrapper, 0, 'Mathematics', 40, 55);
+    await button(wrapper, 'Save Scores').trigger('click');
+    await settle(() => expect(wrapper.find('.position-badge').text()).toContain('Rank #1'));
+
+    const positions = (await db.results.toArray()).map(r => [r.studentId, r.position]).sort();
+    expect(positions).toEqual([[amina, 1], [bola, 2], [chidi, 3]]);
+  });
+
+  it('keeps each term\'s scores apart', async () => {
+    wrapper = await mountPage(amina);
+    await enter(wrapper, 0, 'Mathematics', 35, 50);
+    await button(wrapper, 'Save Scores').trigger('click');
+    await settle(() => expect(toastState.visible).toBe(true));
+
+    await setPeriod({ session: firstTerm.session, term: 2 });
+    await settle(() => expect(wrapper.find('.scores-period').text()).toContain('Second Term'));
+    await settle(() => expect(row(wrapper, 0).find('select').element.value).toBe(''));
+
+    await setPeriod(firstTerm);
+    await settle(() => expect(row(wrapper, 0).find('select').element.value).toBe('Mathematics'));
+    expect(cells(wrapper, 0)[3]).toBe('85');
+  });
+});
