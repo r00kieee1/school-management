@@ -90,4 +90,16 @@ function onTerm(event: Event): void {
   color: var(--color-text);
   background: var(--color-surface);
 }
+
+/* On its own row (see App.vue): the two share the width and are tall enough
+   for a finger. */
+@media (max-width: 1024px) {
+  .term-picker-select {
+    flex: 1;
+    min-width: 0;
+    /* On a tablet they do not stretch across the whole row. */
+    max-width: 14rem;
+    min-height: 2.25rem;
+  }
+}
 </style>

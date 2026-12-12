@@ -170,4 +170,52 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
 .app-main {
   flex: 1;
 }
+
+/* Too narrow for one row: the title and Settings stay on the first row, and
+   the term picker and the breadcrumb each take a row of their own below. */
+@media (max-width: 1024px) {
+  .app-header {
+    /* Three rows are too much to keep on screen while scrolling. */
+    position: static;
+  }
+
+  .header-inner {
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-3) var(--space-4);
+  }
+
+  /* Its children join the header's own rows, so they can be put in order. */
+  .header-right {
+    display: contents;
+  }
+
+  .header-brand {
+    order: 1;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .brand-title {
+    font-size: var(--font-size-lg);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .settings-link {
+    order: 2;
+  }
+
+  .term-picker {
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  .breadcrumb-nav {
+    order: 4;
+    flex-basis: 100%;
+    padding: 0;
+  }
+}
 </style>
