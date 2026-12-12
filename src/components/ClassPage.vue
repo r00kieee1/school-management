@@ -5,7 +5,7 @@
         <h1 class="page-title">{{ className }} Students</h1>
         <p class="class-subtitle">{{ sectionName }} Section &bull; {{ students.length }} Enrolled Students</p>
       </div>
-      <button class="btn-primary" @click="openAddForm">+ Add Student</button>
+      <button class="btn btn-primary" @click="openAddForm">+ Add Student</button>
     </div>
 
     <!-- Controls Toolbar (Search, Filter, Sort, View Toggle) -->
@@ -82,8 +82,8 @@
             </div>
           </div>
           <div class="student-actions">
-            <button class="butn1" @click.stop="viewProperties(student)" title="Edit Properties">Properties</button>
-            <button class="butn" @click.stop="deleteStudent(student.id)" title="Delete Student">🗑️</button>
+            <button class="btn btn-secondary btn-sm btn-edit-student" @click.stop="viewProperties(student)" title="Edit Properties">Properties</button>
+            <button class="btn btn-ghost-danger btn-sm btn-icon btn-delete-student" @click.stop="deleteStudent(student.id)" title="Delete Student">🗑️</button>
           </div>
         </li>
       </ul>
@@ -113,8 +113,8 @@
         </div>
 
         <div class="grid-actions" @click.stop>
-          <button class="btn-grid-edit" @click="viewProperties(student)">Properties</button>
-          <button class="btn-grid-delete" @click="deleteStudent(student.id)" title="Delete">🗑️</button>
+          <button class="btn btn-secondary btn-sm btn-block btn-edit-student" @click="viewProperties(student)">Properties</button>
+          <button class="btn btn-ghost-danger btn-sm btn-icon btn-delete-student" @click="deleteStudent(student.id)" title="Delete">🗑️</button>
         </div>
       </div>
     </div>
@@ -122,13 +122,13 @@
     <!-- Empty Search Results State -->
     <div v-else-if="students.length > 0 && filteredStudents.length === 0" class="no-results-card">
       <p>No students match "<strong>{{ searchQuery }}</strong>"</p>
-      <button class="btn-secondary" @click="searchQuery = ''">Clear Search</button>
+      <button class="btn btn-secondary" @click="searchQuery = ''">Clear Search</button>
     </div>
 
     <!-- Empty State -->
     <div v-else class="empty-state-card">
       <p class="empty-state-msg">No students enrolled in {{ className }} yet.</p>
-      <button class="btn-primary" @click="openAddForm">+ Add First Student</button>
+      <button class="btn btn-primary" @click="openAddForm">+ Add First Student</button>
     </div>
 
     <!-- Overlay -->
@@ -232,8 +232,8 @@
 
         <!-- Buttons -->
         <div class="button-group">
-          <button type="submit">{{ editingStudentId ? 'Update' : 'Save' }}</button>
-          <button type="button" @click="closeForm">Cancel</button>
+          <button type="submit" class="btn btn-primary btn-block">{{ editingStudentId ? 'Update' : 'Save' }}</button>
+          <button type="button" class="btn btn-secondary btn-block" @click="closeForm">Cancel</button>
         </div>
       </form>
     </div>
@@ -256,7 +256,6 @@
 import { ref, reactive, computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import db from "../db";
-import './ClassPage.css';
 import { classPositions, deleteStudentResults } from '../data/results';
 import { usePeriod } from '../composables/usePeriod';
 import { showToast } from '../utils/toast';
@@ -487,3 +486,6 @@ async function handlePassportUpload(event: Event): Promise<void> {
   }
 }
 </script>
+
+<!-- Scoped, so nothing here reaches another page. Buttons come from main.css. -->
+<style scoped src="./ClassPage.css"></style>

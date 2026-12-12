@@ -63,7 +63,7 @@
             <td style="text-align: center;">
               <button
                 type="button"
-                class="btn-remove-row"
+                class="btn btn-ghost-danger btn-sm btn-icon btn-remove-row"
                 @click="removeRow(index)"
                 title="Remove subject row"
                 aria-label="Remove subject row"
@@ -76,10 +76,10 @@
       </table>
 
       <div class="actions-row">
-        <button @click="addRow" :disabled="results.length >= maxRows" class="btn-secondary">+ Add Subject</button>
-        <button @click="saveScores" class="btn-primary">💾 Save Scores</button>
-        <button @click="openReport" class="btn-secondary">🖨 Print Report Card</button>
-        <button @click="handleExportCSV" class="btn-secondary">📥 Export CSV</button>
+        <button @click="addRow" :disabled="results.length >= maxRows" class="btn btn-secondary">+ Add Subject</button>
+        <button @click="saveScores" class="btn btn-primary">💾 Save Scores</button>
+        <button @click="openReport" class="btn btn-secondary">🖨 Print Report Card</button>
+        <button @click="handleExportCSV" class="btn btn-secondary">📥 Export CSV</button>
       </div>
       <p v-if="results.length >= maxRows" class="limit-note">{{ limitNote }}</p>
     </div>
@@ -463,59 +463,6 @@ select:focus, input:focus {
   font-size: var(--font-size-xs);
   color: var(--color-text-muted);
   margin: var(--space-3) 0 0;
-}
-
-.btn-primary {
-  padding: var(--space-2) var(--space-5);
-  background-color: var(--color-primary);
-  color: var(--color-text-on-primary);
-  font-family: var(--font-body);
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-  border: none;
-  border-radius: var(--radius-md);
-  cursor: pointer;
-  transition: background var(--transition-fast);
-}
-.btn-primary:hover {
-  background-color: var(--color-primary-hover);
-}
-
-.btn-secondary {
-  padding: var(--space-2) var(--space-5);
-  background-color: var(--color-surface-alt);
-  color: var(--color-text);
-  font-family: var(--font-body);
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  cursor: pointer;
-  transition: background var(--transition-fast), border-color var(--transition-fast);
-}
-.btn-secondary:hover {
-  background-color: var(--color-border);
-}
-
-button:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.btn-remove-row {
-  background: transparent;
-  color: var(--color-text-muted);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  padding: 4px 8px;
-  cursor: pointer;
-  font-size: var(--font-size-xs);
-  transition: all var(--transition-fast);
-}
-.btn-remove-row:hover {
-  background: #FEE2E2;
-  color: var(--color-danger);
-  border-color: #FECACA;
 }
 
 .empty-state {
