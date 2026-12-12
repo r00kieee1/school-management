@@ -3,6 +3,9 @@
 // when the database moves to one result per student per term.
 
 import type { Term } from '../utils/terms';
+import type { TermResultRow } from './types';
+
+export type { TermResultRow } from './types';
 
 export interface LegacyStudent {
   id?: number;
@@ -11,17 +14,6 @@ export interface LegacyStudent {
   position?: number;
   subjects?: Array<{ subject?: string; total?: number | null; [key: string]: any }>;
   [key: string]: any;
-}
-
-export interface TermResultRow {
-  id?: number;
-  studentId: number;
-  section: string;
-  class: string;
-  session: string;
-  term: Term;
-  subjects: Array<{ subject?: string; total?: number | null; [key: string]: any }>;
-  position?: number;
 }
 
 // Returns the term result holding a student's old scores, or null when the

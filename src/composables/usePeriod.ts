@@ -10,7 +10,7 @@ let loaded: Promise<void> | null = null;
 
 async function load(): Promise<void> {
   try {
-    const [settings] = await (db as any).schoolSettings.toArray();
+    const [settings] = await db.schoolSettings.toArray();
     if (settings && isValidSession(settings.currentSession) && isValidTerm(settings.currentTerm)) {
       period.value = { session: settings.currentSession, term: settings.currentTerm };
     }
@@ -43,7 +43,7 @@ function guardPeriodChange(fn: PeriodGuard): () => void {
 async function setPeriod(next: Period): Promise<boolean> {
   if (guard && !(await guard(next))) return false;
   period.value = { ...next };
-  const table = (db as any).schoolSettings;
+  const table = db.schoolSettings;
   const [settings] = await table.toArray();
   const fields = { currentSession: next.session, currentTerm: next.term };
   if (settings) {

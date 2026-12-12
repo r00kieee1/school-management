@@ -12,7 +12,8 @@ A school management app that runs entirely in the browser: Vue 3, TypeScript, Vi
 | `src/utils/` | Pure logic: grading, terms, subjects, limits, export. No Vue, no Dexie |
 | `src/data/` | Reading and writing the database, and the list of sections and classes |
 | `src/composables/` | Shared Vue state, such as the session and term in use |
-| `src/db.js` | The database schema and its upgrades |
+| `src/db.ts` | The database schema and its upgrades |
+| `src/data/types.ts` | The shape of every record the database holds |
 | `docs/implementation_plan.md` | The original plan. Historical; do not update it |
 
 ## Commands
