@@ -5,6 +5,7 @@ import ClassPage from '../components/ClassPage.vue';
 import StudentPage from '../components/StudentPage.vue';
 import SettingsView from '../views/SettingsView.vue';
 import BroadsheetView from '../views/BroadsheetView.vue';
+import ClassReportCardsView from '../views/ClassReportCardsView.vue';
 import NotFoundView from '../views/NotFoundView.vue';
 import { isSection, isClassIn } from '../data/sections';
 
@@ -15,6 +16,7 @@ const routes = [
   { path: '/class/:sectionName/:className', component: ClassPage, meta: { checks: 'class' } },
   // `crumb` names a page that sits under a class, for the breadcrumb.
   { path: '/class/:sectionName/:className/broadsheet', component: BroadsheetView, meta: { checks: 'class', crumb: 'Broadsheet' } },
+  { path: '/class/:sectionName/:className/report-cards', component: ClassReportCardsView, meta: { checks: 'class', crumb: 'Report Cards' } },
   { path: '/student/:sectionName/:className/:studentId', component: StudentPage, meta: { checks: 'class' } },
   { path: '/:pathMatch(.*)*', name: 'NotFound', component: NotFoundView }
 ];

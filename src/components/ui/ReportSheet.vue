@@ -214,8 +214,8 @@ const averageScore = computed<string>(() => {
 }
 
 .divider-line {
-  height: 3px;
-  background: #2563EB;
+  /* A border, not a background: printers leave backgrounds out. */
+  border-top: 3px solid #2563EB;
   margin-bottom: 24px;
 }
 
@@ -332,14 +332,95 @@ const averageScore = computed<string>(() => {
 
 .sig-line {
   width: 100%;
-  height: 1px;
-  background: #94A3B8;
+  border-top: 1px solid #94A3B8;
   margin-bottom: 8px;
 }
 
+/* On paper the sheet is drawn tighter, so a student's report card fits one
+   A4 page even with every subject and a full session summary. */
 @media print {
   .report-sheet {
     padding: 0 !important;
+    page: report-card;
   }
+
+  .school-header {
+    margin-bottom: 8px;
+  }
+
+  .school-logo-wrap {
+    width: 52px;
+    height: 52px;
+  }
+
+  .school-name {
+    font-size: 1.35rem;
+  }
+
+  .report-subtitle {
+    font-size: 0.75rem;
+  }
+
+  .divider-line {
+    margin-bottom: 12px;
+  }
+
+  .student-meta-grid {
+    padding: 8px 14px;
+    margin-bottom: 12px;
+    font-size: 0.8rem;
+  }
+
+  .student-meta-grid p {
+    margin: 2px 0;
+  }
+
+  .report-table {
+    margin-bottom: 12px;
+    font-size: 0.8rem;
+  }
+
+  .report-table th,
+  .report-table td {
+    padding: 4px 8px;
+  }
+
+  .report-table th {
+    font-size: 0.7rem;
+  }
+
+  .report-table tr,
+  .summary-box,
+  .session-box,
+  .signatures-row {
+    break-inside: avoid;
+  }
+
+  .summary-box {
+    padding: 8px;
+    margin-bottom: 12px;
+  }
+
+  .summary-val {
+    font-size: 1.1rem;
+    margin-top: 2px;
+  }
+
+  .session-box {
+    margin-top: 12px;
+  }
+
+  /* Room to sign above the line. */
+  .signatures-row {
+    margin-top: 44px;
+  }
+}
+</style>
+
+<!-- Not scoped: a page size cannot be. -->
+<style>
+@page report-card {
+  size: A4 portrait;
+  margin: 10mm;
 }
 </style>
