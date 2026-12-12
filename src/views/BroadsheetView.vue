@@ -259,6 +259,31 @@ function printSheet(): void {
   font-size: var(--font-size-xs);
 }
 
+/* On a phone the pinned name column is kept narrow, with long names on two
+   lines, so most of the screen is left for the marks. */
+@media screen and (max-width: 640px) {
+  .broadsheet-table .col-name {
+    min-width: 7rem;
+    max-width: 8rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .broadsheet-table .col-number {
+    width: auto;
+    padding-left: var(--space-1);
+    padding-right: var(--space-1);
+  }
+
+  .broadsheet-actions {
+    width: 100%;
+  }
+
+  .broadsheet-actions .btn {
+    flex: 1;
+  }
+}
+
 @media print {
   .no-print {
     display: none !important;
