@@ -134,20 +134,25 @@ function printReport(): void {
      alone, without the page it was opened from. -->
 <style>
 @media print {
-  body:has(.report-card-modal-overlay) * {
-    visibility: hidden !important;
+  /* Everything that is not the report card and does not hold it is taken off
+     the paper altogether. Hiding it would still leave its height behind, and
+     with it a blank second page. */
+  body:has(.report-card-modal-overlay) *:not(:has(.report-card-modal-overlay)):not(.report-card-modal-overlay):not(.report-card-modal-overlay *) {
+    display: none !important;
   }
 
-  body:has(.report-card-modal-overlay) .report-card-modal,
-  body:has(.report-card-modal-overlay) .report-card-modal * {
-    visibility: visible !important;
+  /* What holds the report card adds no space of its own around it. */
+  body:has(.report-card-modal-overlay) :has(.report-card-modal-overlay) {
+    max-width: none !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
   }
 
   body:has(.report-card-modal-overlay) .report-card-modal-overlay {
-    position: absolute !important;
-    inset: 0 auto auto 0 !important;
-    width: 100% !important;
     display: block !important;
+    width: 100% !important;
+    overflow: visible !important;
   }
 
   body:has(.report-card-modal-overlay) .report-card-modal {
