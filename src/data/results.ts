@@ -51,7 +51,8 @@ export async function saveTermResult(
   await rankClass(student, period);
 }
 
-async function classRows(cls: ClassRef, period: Period): Promise<TermResultRow[]> {
+// Every saved result of a class for one term.
+export async function getClassResults(cls: ClassRef, period: Period): Promise<TermResultRow[]> {
   return results()
     .where('[section+class+session+term]')
     .equals([cls.section, cls.class, period.session, period.term])
@@ -60,14 +61,14 @@ async function classRows(cls: ClassRef, period: Period): Promise<TermResultRow[]
 
 // Works out and stores each student's position in a class for one term.
 export async function rankClass(cls: ClassRef, period: Period): Promise<void> {
-  const rows = await classRows(cls, period);
+  const rows = await getClassResults(cls, period);
   const ranked = rankStudents(rows);
   await Promise.all(ranked.map(r => results().update(r.id, { position: r.position })));
 }
 
 // Each student's position in a class for one term, keyed by student id.
 export async function classPositions(cls: ClassRef, period: Period): Promise<Map<number, number>> {
-  const rows = await classRows(cls, period);
+  const rows = await getClassResults(cls, period);
   const positions = new Map<number, number>();
   for (const row of rows) {
     if (typeof row.position === 'number') positions.set(row.studentId, row.position);
