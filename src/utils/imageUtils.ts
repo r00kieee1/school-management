@@ -1,8 +1,11 @@
+// Shrinks an image to fit within maxWidth by maxHeight and returns it as a
+// data URL. JPEG suits photos; PNG keeps a transparent background.
 export function compressImage(
   file: File | Blob,
   maxWidth = 300,
   maxHeight = 300,
-  quality = 0.8
+  quality = 0.8,
+  type: 'image/jpeg' | 'image/png' = 'image/jpeg'
 ): Promise<string> {
   return new Promise((resolve, reject) => {
     if (!file || !(file instanceof Blob)) {
@@ -44,7 +47,7 @@ export function compressImage(
         }
 
         ctx.drawImage(img, 0, 0, width, height);
-        const dataUrl = canvas.toDataURL('image/jpeg', quality);
+        const dataUrl = canvas.toDataURL(type, quality);
         resolve(dataUrl);
       };
       img.src = result;

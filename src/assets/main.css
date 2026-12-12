@@ -2,9 +2,9 @@
    Design System — School Management System
    All CSS custom properties (tokens) live here.
    Import this file once in main.js — never import in components.
+   The Inter font ships with the app (imported in main.js), so nothing
+   here is fetched from the internet.
    ============================================================ */
-
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 
 /* ── Color Palette ─────────────────────────────────────────── */
 :root {
@@ -45,7 +45,7 @@
   --grade-ap-bg:  #EDE9FE; --grade-ap-text:  #4C1D95;
 
   /* ── Typography ─────────────────────────────────────────── */
-  --font-body:    'Inter', system-ui, -apple-system, sans-serif;
+  --font-body:    'Inter Variable', 'Inter', system-ui, -apple-system, sans-serif;
   --font-size-xs: 0.75rem;
   --font-size-sm: 0.875rem;
   --font-size-md: 1rem;
