@@ -9,6 +9,7 @@
         <template v-if="students.length > 0">
           <button type="button" class="btn btn-secondary btn-broadsheet" @click="goToClassView('broadsheet')">📊 Broadsheet</button>
           <button type="button" class="btn btn-secondary btn-report-cards" @click="goToClassView('report-cards')">🖨 Report Cards</button>
+          <button type="button" class="btn btn-secondary btn-promote" @click="showPromote = true">⬆ Promote</button>
         </template>
         <button class="btn btn-primary" @click="openAddForm">+ Add Student</button>
       </div>
@@ -279,6 +280,15 @@
       </form>
     </div>
 
+    <PromoteDialog
+      :visible="showPromote"
+      :cls="thisClass()"
+      :students="students"
+      :period="period"
+      @promote="promote"
+      @cancel="showPromote = false"
+    />
+
     <!-- Delete Confirmation Modal -->
     <ConfirmDialog
       :visible="showDeleteConfirm"
@@ -297,24 +307,20 @@
 import { ref, reactive, computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import db from "../db";
-import { getClassStudents } from "../data/students";
-import { SECTIONS } from '../data/sections';
+import { getClassStudents, moveStudents, graduateStudents } from "../data/students";
+import { SECTIONS, type ClassRef } from '../data/sections';
 import { classPositions, deleteStudentResults } from '../data/results';
 import { usePeriod } from '../composables/usePeriod';
 import { showToast } from '../utils/toast';
 import { compressImage } from '../utils/imageUtils';
 import { useDialog } from '../composables/useDialog';
 import ConfirmDialog from './ui/ConfirmDialog.vue';
+import PromoteDialog from './ui/PromoteDialog.vue';
 import type { StudentWithPosition } from '../data/types';
 
 // The student form: a student without the section and class, which come from
 // the page the form is on.
 type StudentForm = Omit<StudentWithPosition, 'section' | 'class'>;
-
-interface ClassRef {
-  section: string;
-  class: string;
-}
 
 const route = useRoute();
 const router = useRouter();
@@ -507,6 +513,27 @@ async function handleConfirmDelete(): Promise<void> {
   } catch (err) {
     console.error("Failed to delete student:", err);
     showToast('Failed to delete student', 'error');
+  }
+}
+
+const showPromote = ref<boolean>(false);
+
+// Moves the ticked students up to `target`, or out of the school as graduates
+// when there is no class after this one. Anyone unticked stays.
+async function promote(studentIds: number[], target: ClassRef | null): Promise<void> {
+  showPromote.value = false;
+  const who = studentIds.length === 1 ? '1 student' : `${studentIds.length} students`;
+  try {
+    if (target) {
+      await moveStudents(studentIds, target);
+    } else {
+      await graduateStudents(studentIds, period.value);
+    }
+    await getStudents();
+    showToast(target ? `${who} promoted to ${target.class}` : `${who} graduated from ${className.value}`, 'success');
+  } catch (err) {
+    console.error("Failed to promote the class:", err);
+    showToast('Failed to promote the class', 'error');
   }
 }
 

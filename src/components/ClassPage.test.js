@@ -331,6 +331,46 @@ describe('the broadsheet and report cards buttons', () => {
   });
 });
 
+describe('promoting the class', () => {
+  it('has no Promote button for an empty class', async () => {
+    wrapper = await mountPage();
+    expect(wrapper.find('.btn-promote').exists()).toBe(false);
+  });
+
+  it('moves the ticked students to the next class and keeps the unticked one', async () => {
+    const amina = await addStudent('Amina Bello');
+    const bola = await addStudent('Bola Adewale');
+    const chidi = await addStudent('Chidi Okafor');
+    await giveScore(amina, 60);
+    wrapper = await mountPage(3);
+
+    await wrapper.find('.btn-promote').trigger('click');
+    expect(wrapper.find('.promote-title').text()).toBe('Promote Primary 1');
+    await wrapper.findAll('.promote-list input')[1].setValue(false);
+    await wrapper.find('.promote-modal .btn-confirm').trigger('click');
+
+    await settle(() => expect(names(wrapper)).toEqual(['Bola Adewale']));
+    expect(wrapper.find('.promote-modal').exists()).toBe(false);
+    expect(toastState.message).toBe('2 students promoted to Primary 2');
+    expect(await db.students.get(amina)).toMatchObject({ section: 'Primary', class: 'Primary 2' });
+    expect(await db.students.get(chidi)).toMatchObject({ section: 'Primary', class: 'Primary 2' });
+    expect(await db.students.get(bola)).toMatchObject(cls);
+    expect((await db.results.where('studentId').equals(amina).first())).toMatchObject({ ...cls, position: 1 });
+  });
+
+  it('changes nothing when cancelled', async () => {
+    const amina = await addStudent('Amina Bello');
+    wrapper = await mountPage(1);
+
+    await wrapper.find('.btn-promote').trigger('click');
+    await wrapper.find('.promote-modal .btn-cancel').trigger('click');
+
+    expect(wrapper.find('.promote-modal').exists()).toBe(false);
+    expect(names(wrapper)).toEqual(['Amina Bello']);
+    expect(await db.students.get(amina)).toMatchObject(cls);
+  });
+});
+
 describe('students who have left', () => {
   it('are not in the class list or its count', async () => {
     await addStudent('Amina Bello');
