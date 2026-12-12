@@ -97,7 +97,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import db from '../db';
 import { getTermResult, getSessionResults, saveTermResult } from '../data/results';
 import { usePeriod } from '../composables/usePeriod';
@@ -112,6 +112,7 @@ import StudentProfileCard, { type StudentProfile } from './ui/StudentProfileCard
 import ReportCard from './ui/ReportCard.vue';
 
 const route = useRoute();
+const router = useRouter();
 const { validateTestMark, validateExamMark, calculateTotalAndGrade } = useGrading();
 const { period, ready } = usePeriod();
 
@@ -132,7 +133,7 @@ onMounted(async () => {
   await getStudentDetails();
 });
 
-watch([studentId, period], async () => {
+watch([studentId, sectionName, className, period], async () => {
   await getStudentDetails();
 });
 
@@ -143,6 +144,12 @@ async function getStudentDetails(): Promise<void> {
 
   const found = await (db as any).students.get(studentId.value);
   if (found) {
+    // Opened under a class the student is not in: go to the student's own
+    // address, so scores are never read or saved against the wrong class.
+    if (found.section !== sectionName.value || found.class !== className.value) {
+      await router.replace(`/student/${found.section}/${found.class}/${found.id}`);
+      return;
+    }
     await ready;
     const saved = await getTermResult(studentId.value, period.value);
     student.value = { ...found, position: saved?.position };
