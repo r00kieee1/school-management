@@ -27,7 +27,7 @@
         </thead>
         <tbody>
           <tr v-for="(result, index) in results" :key="index">
-            <td>
+            <td class="cell-subject">
               <select v-model="result.subject" :aria-label="`Subject, row ${index + 1}`" @change="handleSubjectChange(index)">
                 <option disabled value="">Select a subject</option>
                 <option
@@ -40,7 +40,7 @@
                 </option>
               </select>
             </td>
-            <td>
+            <td class="cell-test" data-label="Test (max 40)">
               <input 
                 type="number" 
                 v-model.number="result.testMark"
@@ -50,7 +50,7 @@
                 :disabled="!result.subject" 
               />
             </td>
-            <td>
+            <td class="cell-exam" data-label="Exam (max 60)">
               <input 
                 type="number" 
                 v-model.number="result.examMark"
@@ -60,9 +60,9 @@
                 :disabled="!result.subject" 
               />
             </td>
-            <td>{{ result.total }}</td>
-            <td><GradeBadge :grade="result.grade" /></td>
-            <td style="text-align: center;">
+            <td class="cell-total" data-label="Total">{{ result.total }}</td>
+            <td class="cell-grade" data-label="Grade"><GradeBadge :grade="result.grade" /></td>
+            <td class="cell-remove" style="text-align: center;">
               <button
                 type="button"
                 class="btn btn-ghost-danger btn-sm btn-icon btn-remove-row"
@@ -471,5 +471,104 @@ select:focus, input:focus {
   text-align: center;
   padding: var(--space-10);
   color: var(--color-text-muted);
+}
+
+/* On a phone six columns cannot be read or typed in, so each subject becomes
+   a card: the subject on top, the test and exam marks side by side, then the
+   total and grade. The column headings go, and each cell names itself. */
+@media (max-width: 640px) {
+  .scores-card {
+    padding: var(--space-4);
+  }
+
+  .scores-header {
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  table,
+  tbody {
+    display: block;
+    border: none;
+    background: none;
+    overflow: visible;
+  }
+
+  /* Still read out by a screen reader, though every field has its own label. */
+  thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  tbody tr {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas:
+      "subject subject"
+      "test    exam"
+      "total   grade";
+    gap: var(--space-3);
+    padding: var(--space-3);
+    margin-bottom: var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+  }
+
+  td {
+    display: block;
+    border: none;
+    padding: 0;
+  }
+
+  /* Room on the right for the remove button. */
+  .cell-subject {
+    grid-area: subject;
+    padding-right: 2.75rem;
+  }
+  .cell-test { grid-area: test; }
+  .cell-exam { grid-area: exam; }
+  .cell-total { grid-area: total; }
+  .cell-grade { grid-area: grade; }
+
+  .cell-remove {
+    position: absolute;
+    top: var(--space-3);
+    right: var(--space-3);
+  }
+
+  td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: var(--space-1);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    color: var(--color-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .cell-total {
+    font-size: var(--font-size-md);
+    font-weight: 700;
+  }
+
+  /* 16px, so a phone does not zoom in when a field is tapped, and tall
+     enough for a finger. */
+  select,
+  input {
+    font-size: 1rem;
+    min-height: 2.5rem;
+  }
+
+  /* Two buttons to a row. */
+  .actions-row .btn {
+    flex: 1 1 calc(50% - var(--space-3));
+    padding: 0 var(--space-3);
+  }
 }
 </style>
