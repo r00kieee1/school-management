@@ -5,8 +5,7 @@ import ClassPage from '../components/ClassPage.vue';
 import StudentPage from '../components/StudentPage.vue';
 import SettingsView from '../views/SettingsView.vue';
 import NotFoundView from '../views/NotFoundView.vue';
-
-const VALID_SECTIONS = ['Nursery', 'Primary', 'Secondary'];
+import { isSection } from '../data/sections';
 
 const routes = [
   { path: '/', component: HomePage },
@@ -15,7 +14,7 @@ const routes = [
     path: '/section/:sectionName',
     component: SectionPage,
     beforeEnter: (to, from, next) => {
-      if (VALID_SECTIONS.includes(to.params.sectionName)) {
+      if (isSection(to.params.sectionName)) {
         next();
       } else {
         next({ name: 'NotFound' });
@@ -26,7 +25,7 @@ const routes = [
     path: '/class/:sectionName/:className',
     component: ClassPage,
     beforeEnter: (to, from, next) => {
-      if (VALID_SECTIONS.includes(to.params.sectionName)) {
+      if (isSection(to.params.sectionName)) {
         next();
       } else {
         next({ name: 'NotFound' });

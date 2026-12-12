@@ -57,7 +57,7 @@
           </div>
           <div class="section-card-body">
             <h3 class="section-name">{{ section.name }} Section</h3>
-            <p class="section-info">{{ section.classesCount }} Classes Available</p>
+            <p class="section-info">{{ section.classes.length }} Classes Available</p>
           </div>
           <div class="section-card-footer">
             <span class="section-action">Explore Section</span>
@@ -70,34 +70,19 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue';
+import { ref, reactive, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import db from '../db';
-
-interface SectionInfo {
-  name: string;
-  icon: string;
-  classesCount: number;
-}
+import { SECTIONS, TOTAL_CLASSES } from '../data/sections';
 
 const router = useRouter();
 
 const totalStudents = ref<number>(0);
-const sectionStudentCounts = reactive<Record<string, number>>({
-  Nursery: 0,
-  Primary: 0,
-  Secondary: 0
-});
-
-const sections: SectionInfo[] = [
-  { name: 'Nursery', icon: '🌱', classesCount: 3 },
-  { name: 'Primary', icon: '📚', classesCount: 5 },
-  { name: 'Secondary', icon: '🎓', classesCount: 6 }
-];
-
-const totalClasses = computed<number>(() => {
-  return sections.reduce((sum, sec) => sum + sec.classesCount, 0);
-});
+const sections = SECTIONS;
+const totalClasses = TOTAL_CLASSES;
+const sectionStudentCounts = reactive<Record<string, number>>(
+  Object.fromEntries(sections.map(section => [section.name, 0]))
+);
 
 onMounted(async () => {
   await fetchStats();
