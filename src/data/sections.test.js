@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { SECTIONS, TOTAL_CLASSES, findSection, isSection, classesIn, isClassIn } from './sections';
+import { SECTIONS, TOTAL_CLASSES, findSection, isSection, classesIn, isClassIn, nextClass } from './sections';
 
 describe('sections and classes', () => {
   it('lists the three sections in order', () => {
@@ -36,5 +36,26 @@ describe('sections and classes', () => {
     expect(isClassIn('Primary', 'JSS-1')).toBe(false);
     expect(isClassIn('Primary', 'Anything')).toBe(false);
     expect(isClassIn('Tertiary', 'Primary 1')).toBe(false);
+  });
+});
+
+describe('nextClass', () => {
+  const next = (section, cls) => nextClass({ section, class: cls });
+
+  it('is the class listed after, within a section', () => {
+    expect(next('Nursery', 'Pre-Nursery')).toEqual({ section: 'Nursery', class: 'Nursery 1' });
+    expect(next('Primary', 'Primary 1')).toEqual({ section: 'Primary', class: 'Primary 2' });
+    expect(next('Secondary', 'JSS-3')).toEqual({ section: 'Secondary', class: 'SS-1' });
+  });
+
+  it('crosses into the next section from a section\'s last class', () => {
+    expect(next('Nursery', 'Nursery 2')).toEqual({ section: 'Primary', class: 'Primary 1' });
+    expect(next('Primary', 'Primary 5')).toEqual({ section: 'Secondary', class: 'JSS-1' });
+  });
+
+  it('is nothing after the last class, or for a class the school does not have', () => {
+    expect(next('Secondary', 'SS-3')).toBeNull();
+    expect(next('Primary', 'Primary 9')).toBeNull();
+    expect(next('Secondary', 'Primary 1')).toBeNull();
   });
 });
