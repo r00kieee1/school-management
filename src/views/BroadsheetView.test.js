@@ -116,6 +116,16 @@ describe('the class broadsheet', () => {
     expect(texts(wrapper, 'tbody th')).toEqual(['Amina Bello', 'Other Term']);
   });
 
+  it('keeps a student who has left on the sheet of a term they have results in', async () => {
+    await addStudent('Amina Bello', [score('Mathematics', 36, 50)]);
+    const gone = await addStudent('Left School', [score('Mathematics', 30, 50)]);
+    await db.students.update(gone, { status: 'left', leftSession: period.value.session, leftTerm: period.value.term });
+
+    wrapper = await mountPage(w => expect(w.findAll('tbody tr')).toHaveLength(2));
+
+    expect(texts(wrapper, 'tbody th')).toEqual(['Amina Bello', 'Left School']);
+  });
+
   it('follows the term in use', async () => {
     const start = { ...period.value };
     const other = { session: start.session, term: start.term === 3 ? 2 : 3 };

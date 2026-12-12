@@ -75,7 +75,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { useRoute } from 'vue-router';
-import db from '../db';
+import { getClassMembers } from '../data/students';
 import { getClassResults } from '../data/results';
 import { usePeriod } from '../composables/usePeriod';
 import { periodLabel } from '../utils/terms';
@@ -103,7 +103,7 @@ async function load(): Promise<void> {
     await ready;
     const cls = { section: sectionName.value, class: className.value };
     const [students, results] = await Promise.all([
-      db.students.where(cls).toArray(),
+      getClassMembers(cls, period.value),
       getClassResults(cls, period.value),
     ]);
     sheet.value = buildBroadsheet(students, results, getSubjectsForSection(cls.section));

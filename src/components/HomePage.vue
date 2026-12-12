@@ -72,7 +72,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import db from '../db';
+import { countActiveStudents } from '../data/students';
 import { SECTIONS, TOTAL_CLASSES } from '../data/sections';
 
 const router = useRouter();
@@ -90,11 +90,10 @@ onMounted(async () => {
 
 async function fetchStats(): Promise<void> {
   try {
-    totalStudents.value = await db.students.count();
-
+    const counts = await countActiveStudents();
+    totalStudents.value = counts.total;
     for (const section of sections) {
-      const count = await db.students.where('section').equals(section.name).count();
-      sectionStudentCounts[section.name] = count;
+      sectionStudentCounts[section.name] = counts.bySection[section.name] ?? 0;
     }
   } catch (err) {
     console.error('Failed to load dashboard statistics:', err);

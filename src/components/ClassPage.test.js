@@ -258,3 +258,16 @@ describe('the broadsheet and report cards buttons', () => {
     expect(wrapper.find('.btn-report-cards').exists()).toBe(false);
   });
 });
+
+describe('students who have left', () => {
+  it('are not in the class list or its count', async () => {
+    await addStudent('Amina Bello');
+    await addStudent('Left School', { status: 'left', leftSession: '2026/2027', leftTerm: 1 });
+    await addStudent('Graduated', { status: 'graduated', leftSession: '2025/2026', leftTerm: 3 });
+
+    wrapper = await mountPage(1);
+
+    expect(names(wrapper)).toEqual(['Amina Bello']);
+    expect(wrapper.find('.class-subtitle').text()).toContain('1 Enrolled Students');
+  });
+});
