@@ -120,6 +120,33 @@ describe('entering marks', () => {
     expect(cells(wrapper, 0).slice(3, 5)).toEqual(['0', 'F']);
   });
 
+  it('reads a blank mark as absent once a subject is picked', async () => {
+    wrapper = await mountPage(amina);
+    const placeholders = () => row(wrapper, 0).findAll('input').map(i => i.element.placeholder);
+
+    expect(placeholders()).toEqual(['Test Mark', 'Exam Mark']);
+    await row(wrapper, 0).find('select').setValue('Mathematics');
+    expect(placeholders()).toEqual(['Absent', 'Absent']);
+    expect(cells(wrapper, 0).slice(3, 5)).toEqual(['0', 'F']);
+  });
+
+  it('makes a cleared mark blank again instead of 0', async () => {
+    wrapper = await mountPage(amina);
+    await enter(wrapper, 0, 'Mathematics', 36, 50);
+    await row(wrapper, 0).findAll('input')[1].setValue('');
+
+    expect(row(wrapper, 0).findAll('input').map(i => i.element.value)).toEqual(['36', '']);
+    expect(cells(wrapper, 0).slice(3, 5)).toEqual(['36', 'F']);
+  });
+
+  it('keeps a typed 0 as 0', async () => {
+    wrapper = await mountPage(amina);
+    await enter(wrapper, 0, 'Mathematics', 0, 50);
+
+    expect(row(wrapper, 0).findAll('input').map(i => i.element.value)).toEqual(['0', '50']);
+    expect(cells(wrapper, 0).slice(3, 5)).toEqual(['50', 'C']);
+  });
+
   it('caps the test mark at 40 and the exam mark at 60', async () => {
     wrapper = await mountPage(amina);
     await enter(wrapper, 0, 'Mathematics', 55, 99);
@@ -177,20 +204,34 @@ describe('saving scores', () => {
     expect(toastState).toMatchObject({
       visible: true,
       type: 'error',
-      message: 'Please enter correct data for all fields before saving.',
+      message: 'Please pick a subject for every row before saving.',
     });
     expect(await db.results.count()).toBe(0);
   });
 
-  it('refuses a subject with a mark left empty', async () => {
+  it('saves a blank mark as absent and totals what was sat', async () => {
     wrapper = await mountPage(amina);
     await row(wrapper, 0).find('select').setValue('Mathematics');
-    await row(wrapper, 0).findAll('input')[0].setValue(35);
+    await row(wrapper, 0).findAll('input')[0].setValue(36);
     await button(wrapper, 'Save Scores').trigger('click');
-    await flushPromises();
 
-    expect(toastState.type).toBe('error');
-    expect(await db.results.count()).toBe(0);
+    await settle(() => expect(toastState).toMatchObject({ visible: true, message: 'Academic scores saved successfully!' }));
+    const [saved] = await db.results.toArray();
+    expect(saved.subjects[0]).toMatchObject({ subject: 'Mathematics', testMark: 36, examMark: null, total: 36, grade: 'F' });
+    expect(row(wrapper, 0).findAll('input').map(i => i.element.value)).toEqual(['36', '']);
+  });
+
+  it('counts a subject absent for both as 0 in the class position', async () => {
+    const bola = await addStudent('Bola Ade');
+    await saveTermResult({ id: bola, ...cls }, firstTerm, [{ subject: 'Mathematics', total: 10 }]);
+
+    wrapper = await mountPage(amina);
+    await row(wrapper, 0).find('select').setValue('Mathematics');
+    await button(wrapper, 'Save Scores').trigger('click');
+
+    await settle(() => expect(wrapper.find('.position-badge').text()).toContain('Rank #2'));
+    const saved = await db.results.where('studentId').equals(amina).first();
+    expect(saved.subjects[0]).toMatchObject({ testMark: null, examMark: null, total: 0, grade: 'F' });
   });
 
   it('stores the scores against the student, class, session and term', async () => {
@@ -200,7 +241,7 @@ describe('saving scores', () => {
     await enter(wrapper, 1, 'English Language', 20, 30);
     await button(wrapper, 'Save Scores').trigger('click');
 
-    await settle(() => expect(toastState.message).toBe('Academic scores saved successfully!'));
+    await settle(() => expect(toastState).toMatchObject({ visible: true, message: 'Academic scores saved successfully!' }));
     const saved = await db.results.toArray();
     expect(saved).toHaveLength(1);
     expect(saved[0]).toMatchObject({

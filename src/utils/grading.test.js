@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { clampMark, gradeFor, totalFor, rankStudents, MAX_TEST_MARK, MAX_EXAM_MARK } from './grading';
+import { clampMark, gradeFor, totalFor, rankStudents, isAbsent, markLabel, MAX_TEST_MARK, MAX_EXAM_MARK } from './grading';
 
 describe('clampMark', () => {
   it('returns the mark unchanged when below the max', () => {
@@ -19,10 +19,24 @@ describe('clampMark', () => {
     expect(clampMark(-0.5, MAX_TEST_MARK)).toBe(0);
   });
 
-  it('passes through null/undefined/NaN untouched', () => {
+  it('turns a blank mark into null, never 0', () => {
     expect(clampMark(null, MAX_TEST_MARK)).toBeNull();
-    expect(clampMark(undefined, MAX_TEST_MARK)).toBeUndefined();
-    expect(clampMark(NaN, MAX_TEST_MARK)).toBeNaN();
+    expect(clampMark(undefined, MAX_TEST_MARK)).toBeNull();
+    expect(clampMark(NaN, MAX_TEST_MARK)).toBeNull();
+    expect(clampMark('', MAX_TEST_MARK)).toBeNull();
+  });
+});
+
+describe('isAbsent and markLabel', () => {
+  it('reads a blank mark as absent', () => {
+    expect([null, undefined, '', NaN].map(isAbsent)).toEqual([true, true, true, true]);
+    expect([null, undefined, ''].map(markLabel)).toEqual(['Absent', 'Absent', 'Absent']);
+  });
+
+  it('keeps a mark of 0 as a mark', () => {
+    expect(isAbsent(0)).toBe(false);
+    expect(markLabel(0)).toBe('0');
+    expect(markLabel(36)).toBe('36');
   });
 });
 
@@ -31,11 +45,13 @@ describe('totalFor', () => {
     expect(totalFor(30, 50)).toBe(80);
   });
 
-  it('treats null/undefined as zero', () => {
+  it('totals what was sat when a mark is absent', () => {
     expect(totalFor(null, 50)).toBe(50);
-    expect(totalFor(30, null)).toBe(30);
+    expect(totalFor(36, null)).toBe(36);
+    expect(gradeFor(totalFor(36, null)).grade).toBe('F');
     expect(totalFor(null, null)).toBe(0);
     expect(totalFor(undefined, undefined)).toBe(0);
+    expect(totalFor('', '')).toBe(0);
   });
 });
 
@@ -99,6 +115,17 @@ describe('rankStudents', () => {
     const ranked = rankStudents(students);
     expect(ranked.map(s => s.position)).toEqual([1, 2, 3]);
     expect(ranked[2]).toEqual({ id: 3, totalScore: 25, position: 3 });
+  });
+
+  it('counts a subject the student was absent for as 0, not left out', () => {
+    const students = [
+      { id: 1, subjects: [{ total: 60 }, { testMark: null, examMark: null, total: 0 }] },
+      { id: 2, subjects: [{ total: 40 }, { total: 30 }] },
+    ];
+    expect(rankStudents(students).map(s => [s.id, s.totalScore, s.position])).toEqual([
+      [2, 70, 1],
+      [1, 60, 2],
+    ]);
   });
 
   it('returns an empty array for no students', () => {

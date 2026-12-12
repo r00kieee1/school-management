@@ -7,6 +7,7 @@ A school records app that runs entirely in the browser. It keeps classes, studen
 - **Sections and classes** for Nursery, Primary and Secondary, each with its own subject list
 - **Student profiles** with a passport photo (compressed on upload), date of birth and allergies
 - **Scores per term**: test (40) and exam (60) marks for each subject, across three terms and any session
+- **Absences**: a mark left blank means the student did not sit that test or exam and reads "Absent"; a 0 is a score of zero
 - **Grades and class positions**, worked out again whenever scores change or a student is removed
 - **Report cards** with the school's name and logo, for one term or the session so far, ready to print
 - **CSV export** of a student's results

@@ -66,6 +66,14 @@ describe('summarizeTerm', () => {
     expect(summary).toEqual({ term: 1, subjects: 2, total: 140, average: 70 });
   });
 
+  it('counts a subject the student was absent for as 0 in the average', () => {
+    const summary = summarizeTerm(1, [
+      { subject: 'Mathematics', total: 80 },
+      { subject: 'English Language', testMark: null, examMark: null, total: 0 },
+    ]);
+    expect(summary).toEqual({ term: 1, subjects: 2, total: 80, average: 40 });
+  });
+
   it('averages 0 when there are no scores', () => {
     expect(summarizeTerm(2, [])).toEqual({ term: 2, subjects: 0, total: 0, average: 0 });
     expect(summarizeTerm(2)).toEqual({ term: 2, subjects: 0, total: 0, average: 0 });

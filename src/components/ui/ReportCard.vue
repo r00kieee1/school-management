@@ -53,8 +53,8 @@
             <tr v-for="(row, idx) in validResults" :key="idx">
               <td style="text-align: center;">{{ idx + 1 }}</td>
               <td class="font-medium">{{ row.subject }}</td>
-              <td style="text-align: center;">{{ row.testMark ?? 0 }}</td>
-              <td style="text-align: center;">{{ row.examMark ?? 0 }}</td>
+              <td style="text-align: center;">{{ markLabel(row.testMark) }}</td>
+              <td style="text-align: center;">{{ markLabel(row.examMark) }}</td>
               <td style="text-align: center; font-weight: 700;">{{ row.total }}</td>
               <td style="text-align: center; font-weight: 700;">{{ row.grade }}</td>
             </tr>
@@ -124,6 +124,7 @@
 import { ref, computed, onMounted } from 'vue';
 import db from '../../db';
 import { termLabel, type Period, type SessionSummary } from '../../utils/terms';
+import { markLabel } from '../../utils/grading';
 
 export interface ReportStudent {
   fullName?: string;
