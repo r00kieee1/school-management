@@ -31,7 +31,7 @@
             <div class="preview-details">
               <span class="preview-label">{{ logoIsUploaded ? 'Uploaded logo' : 'Logo from a web address' }}</span>
               <span v-if="imageLoadError" class="preview-error">⚠️ Unable to load this image. Please check the link or upload the logo instead.</span>
-              <button type="button" class="btn-remove-logo" @click="removeLogo">Remove logo</button>
+              <button type="button" class="btn btn-danger-quiet btn-sm btn-remove-logo" @click="removeLogo">Remove logo</button>
             </div>
           </div>
 
@@ -59,7 +59,7 @@
         </div>
 
         <div class="form-actions">
-          <button type="submit" class="btn-primary" :disabled="saving">
+          <button type="submit" class="btn btn-primary" :disabled="saving">
             {{ saving ? 'Saving...' : '💾 Save Settings' }}
           </button>
         </div>
@@ -109,7 +109,7 @@
         <span class="field-hint">Lowering a limit never removes subjects a student already has; it only stops more being added.</span>
 
         <div class="form-actions">
-          <button type="submit" class="btn-primary" :disabled="savingLimits">
+          <button type="submit" class="btn btn-primary" :disabled="savingLimits">
             {{ savingLimits ? 'Saving...' : '💾 Save Limits' }}
           </button>
         </div>
@@ -400,22 +400,6 @@ async function saveSettings(): Promise<void> {
   gap: var(--space-2);
 }
 
-.btn-remove-logo {
-  padding: var(--space-1) var(--space-3);
-  background: var(--color-surface);
-  color: var(--color-danger);
-  font-family: var(--font-body);
-  font-size: var(--font-size-xs);
-  font-weight: 600;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-}
-
-.btn-remove-logo:hover {
-  background: var(--color-danger-bg);
-}
-
 .preview-label {
   font-size: var(--font-size-xs);
   font-weight: 600;
@@ -453,25 +437,4 @@ async function saveSettings(): Promise<void> {
   margin-top: var(--space-6);
 }
 
-.btn-primary {
-  padding: var(--space-3) var(--space-6);
-  background: var(--color-primary);
-  color: #FFFFFF;
-  font-family: var(--font-body);
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-  border: none;
-  border-radius: var(--radius-md);
-  cursor: pointer;
-  transition: background var(--transition-fast);
-}
-
-.btn-primary:hover {
-  background: var(--color-primary-hover);
-}
-
-.btn-primary:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
 </style>

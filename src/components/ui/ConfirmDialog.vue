@@ -10,11 +10,12 @@
       <p class="confirm-message">{{ message }}</p>
 
       <div class="confirm-buttons">
-        <button type="button" class="btn-cancel" @click="cancel">{{ cancelText }}</button>
-        <button v-if="altText" type="button" class="btn-alt" @click="emit('alt')">{{ altText }}</button>
+        <button type="button" class="btn btn-secondary btn-block btn-cancel" @click="cancel">{{ cancelText }}</button>
+        <button v-if="altText" type="button" class="btn btn-danger-quiet btn-block btn-alt" @click="emit('alt')">{{ altText }}</button>
         <button
           type="button"
-          :class="type === 'danger' ? 'btn-danger' : 'btn-confirm'"
+          class="btn btn-block"
+          :class="type === 'danger' ? 'btn-danger' : 'btn-primary btn-confirm'"
           @click="confirm"
         >
           {{ confirmText }}
@@ -133,67 +134,4 @@ function cancel(): void {
   justify-content: flex-end;
 }
 
-.btn-cancel {
-  flex: 1;
-  padding: var(--space-2) var(--space-4);
-  background: var(--color-surface-alt);
-  color: var(--color-text);
-  font-family: var(--font-body);
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  cursor: pointer;
-  transition: background var(--transition-fast);
-}
-.btn-cancel:hover {
-  background: var(--color-border);
-}
-
-.btn-alt {
-  flex: 1;
-  padding: var(--space-2) var(--space-4);
-  background: var(--color-surface);
-  color: var(--color-danger);
-  font-family: var(--font-body);
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  cursor: pointer;
-  transition: background var(--transition-fast);
-}
-.btn-alt:hover {
-  background: var(--color-danger-bg);
-}
-
-.btn-danger {
-  flex: 1;
-  padding: var(--space-2) var(--space-4);
-  background: var(--color-danger);
-  color: #FFFFFF;
-  font-family: var(--font-body);
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-  border: none;
-  border-radius: var(--radius-md);
-  cursor: pointer;
-  transition: opacity var(--transition-fast);
-}
-.btn-danger:hover {
-  opacity: 0.9;
-}
-
-.btn-confirm {
-  flex: 1;
-  padding: var(--space-2) var(--space-4);
-  background: var(--color-primary);
-  color: #FFFFFF;
-  font-family: var(--font-body);
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-  border: none;
-  border-radius: var(--radius-md);
-  cursor: pointer;
-}
 </style>

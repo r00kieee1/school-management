@@ -124,7 +124,7 @@ describe('editing a student', () => {
   it('opens the form with the saved details and updates the same record', async () => {
     const id = await addStudent('Amina Bello');
     wrapper = await mountPage(1);
-    await wrapper.find('.butn1').trigger('click');
+    await wrapper.find('.btn-edit-student').trigger('click');
 
     expect(wrapper.find('.form-container h2').text()).toBe('Edit Student');
     expect(wrapper.find('#fullName').element.value).toBe('Amina Bello');
@@ -214,7 +214,7 @@ describe('deleting a student', () => {
 
   it('asks first and keeps the student when cancelled', async () => {
     wrapper = await mountPage(3);
-    await wrapper.findAll('.butn')[2].trigger('click');
+    await wrapper.findAll('.btn-delete-student')[2].trigger('click');
 
     expect(wrapper.find('.confirm-message').text())
       .toBe('Are you sure you want to delete Chidi Okafor? This action cannot be undone.');
@@ -227,7 +227,7 @@ describe('deleting a student', () => {
 
   it('removes the student and their scores and moves the rest of the class up', async () => {
     wrapper = await mountPage(3);
-    await wrapper.findAll('.butn')[2].trigger('click');
+    await wrapper.findAll('.btn-delete-student')[2].trigger('click');
     await wrapper.find('.btn-danger').trigger('click');
 
     await settle(() => expect(names(wrapper)).toEqual(['Amina Bello', 'Bola Ade']));
