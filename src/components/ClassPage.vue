@@ -5,7 +5,10 @@
         <h1 class="page-title">{{ className }} Students</h1>
         <p class="class-subtitle">{{ sectionName }} Section &bull; {{ students.length }} Enrolled Students</p>
       </div>
-      <button class="btn btn-primary" @click="openAddForm">+ Add Student</button>
+      <div class="class-header-actions">
+        <button v-if="students.length > 0" type="button" class="btn btn-secondary btn-broadsheet" @click="goToBroadsheet">📊 Broadsheet</button>
+        <button class="btn btn-primary" @click="openAddForm">+ Add Student</button>
+      </div>
     </div>
 
     <!-- Controls Toolbar (Search, Filter, Sort, View Toggle) -->
@@ -468,6 +471,10 @@ async function handleConfirmDelete(): Promise<void> {
     console.error("Failed to delete student:", err);
     showToast('Failed to delete student', 'error');
   }
+}
+
+function goToBroadsheet(): void {
+  router.push(`/class/${sectionName.value}/${className.value}/broadsheet`);
 }
 
 function goToStudent(studentId?: number): void {
