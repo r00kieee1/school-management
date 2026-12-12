@@ -76,11 +76,12 @@
       </table>
 
       <div class="actions-row">
-        <button @click="addRow" :disabled="results.length >= 10" class="btn-secondary">+ Add Subject</button>
+        <button @click="addRow" :disabled="results.length >= maxRows" class="btn-secondary">+ Add Subject</button>
         <button @click="saveScores" class="btn-primary">💾 Save Scores</button>
         <button @click="openReport" class="btn-secondary">🖨 Print Report Card</button>
         <button @click="handleExportCSV" class="btn-secondary">📥 Export CSV</button>
       </div>
+      <p v-if="results.length >= maxRows" class="limit-note">{{ limitNote }}</p>
     </div>
 
     <!-- Printable Report Card Modal -->
@@ -117,6 +118,8 @@ import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 import { useRoute, useRouter, onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router';
 import db from '../db';
 import { getTermResult, getSessionResults, saveTermResult } from '../data/results';
+import { getSubjectLimits } from '../data/settings';
+import { subjectLimitFor, DEFAULT_SECTION_LIMITS, FALLBACK_SUBJECT_LIMIT } from '../utils/subjectLimits';
 import { usePeriod } from '../composables/usePeriod';
 import { periodLabel, summarizeSession, type SessionSummary } from '../utils/terms';
 import { showToast } from '../utils/toast';
@@ -145,6 +148,24 @@ const sessionSummary = ref<SessionSummary | null>(null);
 
 const subjects = computed<string[]>(() => {
   return getSubjectsForSection(sectionName.value);
+});
+
+// The most subjects this student can have: the limit the school set for the
+// class or its section.
+const subjectLimit = ref<number>(DEFAULT_SECTION_LIMITS[sectionName.value] ?? FALLBACK_SUBJECT_LIMIT);
+
+// A subject cannot be picked twice, so there is also never room for more
+// rows than the section has subjects.
+const maxRows = computed<number>(() => Math.min(subjectLimit.value, subjects.value.length));
+
+const limitNote = computed<string>(() => {
+  if (results.value.length > subjectLimit.value) {
+    return `${className.value} now takes up to ${subjectLimit.value} subjects. The subjects already here are kept.`;
+  }
+  if (subjects.value.length < subjectLimit.value) {
+    return `Every ${sectionName.value} subject is already listed.`;
+  }
+  return `${className.value} takes up to ${subjectLimit.value} subjects. The limit can be changed in Settings.`;
 });
 
 // What would be saved, as text: the rows that name a subject, with their
@@ -230,6 +251,7 @@ async function getStudentDetails(): Promise<void> {
       return;
     }
     await ready;
+    subjectLimit.value = subjectLimitFor(await getSubjectLimits(), sectionName.value, className.value);
     const saved = await getTermResult(studentId.value, period.value);
     student.value = { ...found, position: saved?.position };
     const savedSubjects = (saved?.subjects || []).map(s => ({ ...s })) as SubjectResult[];
@@ -255,7 +277,7 @@ function handleSubjectChange(index: number): void {
 }
 
 function addRow(): void {
-  if (results.value.length < 10) {
+  if (results.value.length < maxRows.value) {
     results.value.push({ subject: '', testMark: null, examMark: null, total: 0, grade: '', gradeColor: '' });
   }
 }
@@ -435,6 +457,12 @@ select:focus, input:focus {
   gap: var(--space-3);
   margin-top: var(--space-5);
   flex-wrap: wrap;
+}
+
+.limit-note {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  margin: var(--space-3) 0 0;
 }
 
 .btn-primary {

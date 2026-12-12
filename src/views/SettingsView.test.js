@@ -135,3 +135,105 @@ describe('the school logo', () => {
     expect(await save(wrapper)).toMatchObject({ name: 'New', currentSession: '2025/2026', currentTerm: 3 });
   });
 });
+
+describe('subject limits', () => {
+  const field = name => wrapper.find(`#limit-${name}`);
+  const values = names => names.map(name => field(name).element.value);
+  const limitsForm = () => wrapper.findAll('form')[1];
+  const error = () => wrapper.find('.limits-error');
+
+  async function saveLimits() {
+    await limitsForm().trigger('submit');
+    await flushPromises();
+  }
+
+  it('starts at 10, 12 and 16, with no limit of their own for the senior classes', async () => {
+    wrapper = await mountPage();
+    await settle(() => expect(values(['Nursery', 'Primary', 'Secondary'])).toEqual(['10', '12', '16']));
+
+    expect(values(['SS-1', 'SS-2', 'SS-3'])).toEqual(['', '', '']);
+    expect(field('SS-1').attributes('placeholder')).toBe('Secondary (16)');
+    expect(wrapper.find('#limit-JSS-1').exists()).toBe(false);
+    expect(wrapper.find('#limit-Primary-1').exists()).toBe(false);
+  });
+
+  it('saves the section limits and a senior class\'s own limit', async () => {
+    wrapper = await mountPage();
+    await field('Primary').setValue('11');
+    await field('Secondary').setValue('14');
+    await field('SS-2').setValue('9');
+    expect(field('SS-1').attributes('placeholder')).toBe('Secondary (14)');
+
+    await saveLimits();
+    await settle(() => expect(toastState).toMatchObject({ visible: true, message: 'Subject limits saved successfully!' }));
+    const [record] = await db.schoolSettings.toArray();
+    expect(record.subjectLimits).toEqual({
+      sections: { Nursery: 10, Primary: 11, Secondary: 14 },
+      classes: { 'SS-2': 9 },
+    });
+  });
+
+  it('shows the saved limits when the page is opened again', async () => {
+    await db.schoolSettings.add({ name: 'Greenwood Academy', logoUrl: '', subjectLimits: { sections: { Primary: 8 }, classes: { 'SS-3': 15 } } });
+    wrapper = await mountPage();
+
+    await settle(() => expect(values(['Nursery', 'Primary', 'Secondary', 'SS-1', 'SS-2', 'SS-3'])).toEqual(['10', '8', '16', '', '', '15']));
+  });
+
+  it('takes a class\'s own limit away when its field is cleared', async () => {
+    await db.schoolSettings.add({ name: '', logoUrl: '', subjectLimits: { sections: {}, classes: { 'SS-3': 15 } } });
+    wrapper = await mountPage();
+    await settle(() => expect(field('SS-3').element.value).toBe('15'));
+
+    await field('SS-3').setValue('');
+    await saveLimits();
+    await settle(() => expect(toastState.visible).toBe(true));
+    expect((await db.schoolSettings.toArray())[0].subjectLimits.classes).toEqual({});
+  });
+
+  it.each([
+    ['Primary', '0', 'The Primary limit must be a whole number from 1 to 30.'],
+    ['Secondary', '31', 'The Secondary limit must be a whole number from 1 to 30.'],
+    ['Nursery', '', 'The Nursery limit must be a whole number from 1 to 30.'],
+    ['Nursery', '4.5', 'The Nursery limit must be a whole number from 1 to 30.'],
+    ['SS-1', '40', 'The SS-1 limit must be a whole number from 1 to 30, or blank.'],
+  ])('refuses %s set to "%s"', async (name, value, message) => {
+    wrapper = await mountPage();
+    await field(name).setValue(value);
+    await saveLimits();
+
+    expect(error().text()).toBe(message);
+    expect(toastState.visible).toBe(false);
+    expect(await db.schoolSettings.count()).toBe(0);
+  });
+
+  it('keeps the name, logo and term in use, and the branding save keeps the limits', async () => {
+    await db.schoolSettings.add({ name: 'Greenwood Academy', logoUrl: UPLOADED, currentSession: '2025/2026', currentTerm: 3 });
+    wrapper = await mountPage();
+    await settle(() => expect(wrapper.find('#school-name').element.value).toBe('Greenwood Academy'));
+
+    await field('Primary').setValue('7');
+    await saveLimits();
+    await settle(() => expect(toastState.visible).toBe(true));
+    hideToast();
+    await wrapper.find('#school-name').setValue('Greenwood College');
+    const record = await save(wrapper);
+
+    expect(await db.schoolSettings.count()).toBe(1);
+    expect(record).toMatchObject({ name: 'Greenwood College', logoUrl: UPLOADED, currentSession: '2025/2026', currentTerm: 3 });
+    expect(record.subjectLimits.sections.Primary).toBe(7);
+  });
+
+  it('does not make a second settings record when limits are saved first', async () => {
+    wrapper = await mountPage();
+    await saveLimits();
+    await settle(() => expect(toastState.visible).toBe(true));
+    hideToast();
+    await wrapper.find('#school-name').setValue('Greenwood Academy');
+    const record = await save(wrapper);
+
+    expect(await db.schoolSettings.count()).toBe(1);
+    expect(record.name).toBe('Greenwood Academy');
+    expect(record.subjectLimits.sections).toEqual({ Nursery: 10, Primary: 12, Secondary: 16 });
+  });
+});
