@@ -6,7 +6,10 @@
         <p class="class-subtitle">{{ sectionName }} Section &bull; {{ students.length }} Enrolled Students</p>
       </div>
       <div class="class-header-actions">
-        <button v-if="students.length > 0" type="button" class="btn btn-secondary btn-broadsheet" @click="goToBroadsheet">📊 Broadsheet</button>
+        <template v-if="students.length > 0">
+          <button type="button" class="btn btn-secondary btn-broadsheet" @click="goToClassView('broadsheet')">📊 Broadsheet</button>
+          <button type="button" class="btn btn-secondary btn-report-cards" @click="goToClassView('report-cards')">🖨 Report Cards</button>
+        </template>
         <button class="btn btn-primary" @click="openAddForm">+ Add Student</button>
       </div>
     </div>
@@ -473,8 +476,9 @@ async function handleConfirmDelete(): Promise<void> {
   }
 }
 
-function goToBroadsheet(): void {
-  router.push(`/class/${sectionName.value}/${className.value}/broadsheet`);
+// The pages that sit under a class.
+function goToClassView(view: 'broadsheet' | 'report-cards'): void {
+  router.push(`/class/${sectionName.value}/${className.value}/${view}`);
 }
 
 function goToStudent(studentId?: number): void {

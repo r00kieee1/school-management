@@ -240,19 +240,21 @@ describe('deleting a student', () => {
   });
 });
 
-describe('the broadsheet button', () => {
-  it('opens the broadsheet of the class', async () => {
+describe('the broadsheet and report cards buttons', () => {
+  it('open the broadsheet and the report cards of the class', async () => {
     await addStudent('Amina Bello');
     wrapper = await mountPage(1);
 
     await wrapper.find('.btn-broadsheet').trigger('click');
+    await wrapper.find('.btn-report-cards').trigger('click');
 
-    expect(push).toHaveBeenCalledWith('/class/Primary/Primary 1/broadsheet');
+    expect(push.mock.calls).toEqual([['/class/Primary/Primary 1/broadsheet'], ['/class/Primary/Primary 1/report-cards']]);
   });
 
-  it('is not offered for a class with no students', async () => {
+  it('are not offered for a class with no students', async () => {
     wrapper = await mountPage();
 
     expect(wrapper.find('.btn-broadsheet').exists()).toBe(false);
+    expect(wrapper.find('.btn-report-cards').exists()).toBe(false);
   });
 });
