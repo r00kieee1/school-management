@@ -11,6 +11,7 @@ A school records app that runs entirely in the browser. It keeps classes, studen
 - **Grades and class positions**, worked out again whenever scores change or a student is removed
 - **Report cards** with the school's name and logo, for one term or the session so far, ready to print
 - **CSV export** of a student's results
+- **Backup**: export everything the school has in the app to one file, and import it back
 
 ## Run it
 

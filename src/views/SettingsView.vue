@@ -115,6 +115,8 @@
         </div>
       </form>
     </div>
+
+    <BackupCard @imported="reloadAfterImport" />
   </div>
 </template>
 
@@ -124,6 +126,8 @@ import db from '../db';
 import { showToast } from '../utils/toast';
 import { compressImage } from '../utils/imageUtils';
 import { SECTIONS } from '../data/sections';
+import { usePeriod } from '../composables/usePeriod';
+import BackupCard from '../components/ui/BackupCard.vue';
 import { getSubjectLimits, saveSubjectLimits } from '../data/settings';
 import {
   CLASSES_WITH_OWN_LIMIT, MIN_SUBJECT_LIMIT, MAX_SUBJECT_LIMIT,
@@ -249,15 +253,22 @@ onMounted(async () => {
   await loadLimits();
 });
 
+// An import replaced the settings too: show them, and work in their term.
+const { reloadPeriod } = usePeriod();
+
+async function reloadAfterImport(): Promise<void> {
+  await loadSettings();
+  await loadLimits();
+  await reloadPeriod();
+}
+
 async function loadSettings(): Promise<void> {
   try {
     const list = await (db as any).schoolSettings.toArray();
-    if (list.length > 0) {
-      const setting = list[0];
-      settingsId.value = setting.id;
-      form.name = setting.name || '';
-      form.logoUrl = setting.logoUrl || '';
-    }
+    const setting = list[0];
+    settingsId.value = setting?.id ?? null;
+    form.name = setting?.name || '';
+    form.logoUrl = setting?.logoUrl || '';
   } catch (err) {
     console.error('Failed to load settings:', err);
   }

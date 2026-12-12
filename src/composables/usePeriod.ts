@@ -19,6 +19,13 @@ async function load(): Promise<void> {
   }
 }
 
+// Reads the period again from the settings, for when they were replaced as a
+// whole (an import). With no period saved, it is the session of today.
+async function reloadPeriod(): Promise<void> {
+  period.value = { session: sessionFor(new Date()), term: 1 };
+  await load();
+}
+
 // A page holding unsaved work can ask to be consulted before the period
 // changes. Returning false keeps the period as it is.
 export type PeriodGuard = (next: Period) => boolean | Promise<boolean>;
@@ -49,5 +56,5 @@ async function setPeriod(next: Period): Promise<boolean> {
 
 export function usePeriod() {
   if (!loaded) loaded = load();
-  return { period: readonly(period), ready: loaded, setPeriod, guardPeriodChange };
+  return { period: readonly(period), ready: loaded, setPeriod, guardPeriodChange, reloadPeriod };
 }
