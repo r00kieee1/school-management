@@ -112,6 +112,19 @@ a {
 }
 a:hover { text-decoration: underline; }
 
+/* Focus is always visible for the keyboard. Fields that draw their own focus
+   ring keep it. */
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* A dialog holds focus itself when it has nothing better to give it to. */
+[role="dialog"]:focus,
+[role="alertdialog"]:focus {
+  outline: none;
+}
+
 /* ── Utility: Card ───────────────────────────────────────── */
 .card {
   background: var(--color-surface);
