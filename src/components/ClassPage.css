@@ -462,7 +462,8 @@
   color: var(--color-text-muted);
 }
 
-.form-container input {
+.form-container input,
+.form-select {
   padding: var(--space-2) var(--space-3);
   font-family: var(--font-body);
   font-size: var(--font-size-sm);
@@ -476,9 +477,16 @@
   box-sizing: border-box;
 }
 
-.form-container input:focus {
+.form-container input:focus,
+.form-select:focus {
   border-color: var(--color-primary);
   box-shadow: 0 0 0 3px var(--color-primary-light);
+}
+
+.field-note {
+  margin-top: var(--space-1);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
 }
 
 /* Radio Buttons */

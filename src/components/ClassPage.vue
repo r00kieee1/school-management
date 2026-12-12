@@ -185,6 +185,21 @@
             </div>
           </div>
 
+          <!-- Class: only for a student already in one, to move them -->
+          <div v-if="editingStudentId" class="form-group form-group-inline form-row-full">
+            <label for="studentClass">Class:</label>
+            <div style="flex: 1;">
+              <select id="studentClass" v-model="formClass" class="form-select">
+                <optgroup v-for="section in SECTIONS" :key="section.name" :label="section.name">
+                  <option v-for="name in section.classes" :key="name" :value="{ section: section.name, class: name }">{{ name }}</option>
+                </optgroup>
+              </select>
+              <div v-if="isMoving" class="field-note">
+                Moves to {{ formClass.class }}. Results already saved stay with {{ className }}.
+              </div>
+            </div>
+          </div>
+
           <!-- Gender (Radio) -->
           <div class="form-group">
             <span id="gender-label" class="group-label">Gender:</span>
@@ -283,6 +298,7 @@ import { ref, reactive, computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import db from "../db";
 import { getClassStudents } from "../data/students";
+import { SECTIONS } from '../data/sections';
 import { classPositions, deleteStudentResults } from '../data/results';
 import { usePeriod } from '../composables/usePeriod';
 import { showToast } from '../utils/toast';
@@ -294,6 +310,11 @@ import type { StudentWithPosition } from '../data/types';
 // The student form: a student without the section and class, which come from
 // the page the form is on.
 type StudentForm = Omit<StudentWithPosition, 'section' | 'class'>;
+
+interface ClassRef {
+  section: string;
+  class: string;
+}
 
 const route = useRoute();
 const router = useRouter();
@@ -315,6 +336,13 @@ const showForm = ref<boolean>(false);
 const formDialog = ref<HTMLElement | null>(null);
 const { onKeydown: onFormKeydown } = useDialog(formDialog, { open: showForm, close: () => closeForm() });
 const editingStudentId = ref<number | null>(null);
+// The class the form will save the student in: this page's, until the Class
+// field of the edit form is changed.
+const thisClass = (): ClassRef => ({ section: sectionName.value, class: className.value });
+const formClass = ref<ClassRef>(thisClass());
+const isMoving = computed<boolean>(() =>
+  formClass.value.section !== sectionName.value || formClass.value.class !== className.value
+);
 const formErrors = reactive<Record<string, string>>({});
 const submitError = ref<string>("");
 const searchQuery = ref<string>("");
@@ -405,11 +433,11 @@ async function saveStudent(): Promise<void> {
 
   const passportBase64 = typeof newStudent.passport === 'string' ? newStudent.passport : "";
   const isEditing = Boolean(editingStudentId.value);
+  const movedTo = isEditing && isMoving.value ? formClass.value.class : null;
   const studentData: StudentWithPosition = {
     ...newStudent,
     passport: passportBase64,
-    section: sectionName.value,
-    class: className.value,
+    ...(isEditing ? formClass.value : thisClass()),
   };
   delete studentData.position;
 
@@ -421,7 +449,11 @@ async function saveStudent(): Promise<void> {
     }
     resetForm();
     await getStudents();
-    showToast(isEditing ? 'Student updated successfully!' : 'Student added successfully!', 'success');
+    if (movedTo) {
+      showToast(`${studentData.fullName} moved to ${movedTo}`, 'success');
+    } else {
+      showToast(isEditing ? 'Student updated successfully!' : 'Student added successfully!', 'success');
+    }
   } catch (err) {
     console.error("Failed to save student:", err);
     submitError.value = "Failed to save student. Please try again.";
@@ -444,6 +476,7 @@ function resetForm(): void {
   passportPreview.value = null;
   showForm.value = false;
   editingStudentId.value = null;
+  formClass.value = thisClass();
   Object.keys(formErrors).forEach(key => delete formErrors[key]);
   submitError.value = "";
 }
@@ -489,6 +522,7 @@ function goToStudent(studentId?: number): void {
 
 function viewProperties(student: StudentWithPosition): void {
   editingStudentId.value = student.id ?? null;
+  formClass.value = thisClass();
   Object.assign(newStudent, student);
   passportPreview.value = student.passport || null;
   Object.keys(formErrors).forEach(key => delete formErrors[key]);

@@ -86,3 +86,32 @@ describe('ranking a class', () => {
     expect(await db.students.get(b)).not.toHaveProperty('leftSession');
   });
 });
+
+describe('saving scores for a student who has moved class', () => {
+  const p2 = { section: 'Primary', class: 'Primary 2' };
+
+  it('keeps a result in the class it was earned in, and re-ranks that class', async () => {
+    const a = await addStudent('A');
+    const b = await addStudent('B');
+    await saveTermResult({ id: a, ...cls }, first, score(60));
+    await saveTermResult({ id: b, ...cls }, first, score(90));
+    await db.students.update(b, p2);
+
+    await saveTermResult({ id: b, ...p2 }, first, score(50));
+
+    expect(await positionsOf(first)).toEqual({ [a]: 1, [b]: 2 });
+    expect(await getClassResults(p2, first)).toEqual([]);
+  });
+
+  it('saves a term with no result yet in the new class', async () => {
+    const a = await addStudent('A');
+    await saveTermResult({ id: a, ...cls }, first, score(60));
+    await db.students.update(a, p2);
+
+    await saveTermResult({ id: a, ...p2 }, second, score(70));
+
+    expect((await getClassResults(p2, second)).map(row => [row.studentId, row.position])).toEqual([[a, 1]]);
+    expect(await positionsOf(first)).toEqual({ [a]: 1 });
+    expect(await getClassResults(cls, second)).toEqual([]);
+  });
+});

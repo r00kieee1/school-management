@@ -29,7 +29,9 @@ export async function getSessionResults(studentId: number, session: string): Pro
 }
 
 // Saves a student's scores for a term, replacing any saved before, then
-// re-ranks the class for that term.
+// re-ranks the class for that term. A result stays with the class it was
+// first saved in: a student who has since moved to another class keeps that
+// term's result, and position, where it was earned.
 export async function saveTermResult(
   student: ClassRef & { id: number },
   period: Period,
@@ -38,17 +40,18 @@ export async function saveTermResult(
   const existing = await getTermResult(student.id, period);
   const plain = subjects.map(s => ({ ...s }));
   if (existing?.id !== undefined) {
-    await results().update(existing.id, { subjects: plain, section: student.section, class: student.class });
-  } else {
-    await results().add({
-      studentId: student.id,
-      section: student.section,
-      class: student.class,
-      session: period.session,
-      term: period.term,
-      subjects: plain,
-    });
+    await results().update(existing.id, { subjects: plain });
+    await rankClass(existing, period);
+    return;
   }
+  await results().add({
+    studentId: student.id,
+    section: student.section,
+    class: student.class,
+    session: period.session,
+    term: period.term,
+    subjects: plain,
+  });
   await rankClass(student, period);
 }
 

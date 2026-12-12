@@ -139,6 +139,78 @@ describe('editing a student', () => {
   });
 });
 
+describe('moving a student to another class', () => {
+  const classField = wrapper => wrapper.find('#studentClass');
+  const pick = (wrapper, name) => classField(wrapper).findAll('option').find(o => o.text() === name).setSelected();
+
+  it('is not offered when adding a student', async () => {
+    wrapper = await mountPage();
+    await wrapper.find('.empty-state-card button').trigger('click');
+
+    expect(classField(wrapper).exists()).toBe(false);
+  });
+
+  it('offers every class by section, starting on the one the student is in', async () => {
+    await addStudent('Amina Bello');
+    wrapper = await mountPage(1);
+    await wrapper.find('.btn-edit-student').trigger('click');
+
+    expect(classField(wrapper).findAll('optgroup').map(g => g.attributes('label'))).toEqual(['Nursery', 'Primary', 'Secondary']);
+    expect(classField(wrapper).findAll('option')).toHaveLength(14);
+    expect(classField(wrapper).element.selectedOptions[0].text).toBe('Primary 1');
+    expect(wrapper.find('.field-note').exists()).toBe(false);
+  });
+
+  it('moves the student, in the same section or another, and keeps their results where they were', async () => {
+    const amina = await addStudent('Amina Bello');
+    const bola = await addStudent('Bola Adewale');
+    await giveScore(amina, 60);
+    await giveScore(bola, 90);
+    wrapper = await mountPage(2);
+
+    await wrapper.findAll('.btn-edit-student')[0].trigger('click');
+    await pick(wrapper, 'JSS-1');
+    expect(wrapper.find('.field-note').text()).toBe('Moves to JSS-1. Results already saved stay with Primary 1.');
+    await wrapper.find('form').trigger('submit');
+
+    await settle(() => expect(names(wrapper)).toEqual(['Bola Adewale']));
+    expect(toastState.message).toBe('Amina Bello moved to JSS-1');
+    expect(await db.students.get(amina)).toMatchObject({ fullName: 'Amina Bello', section: 'Secondary', class: 'JSS-1' });
+    const rows = await db.results.where('studentId').equals(amina).toArray();
+    expect(rows.map(r => [r.section, r.class, r.position])).toEqual([['Primary', 'Primary 1', 2]]);
+    expect(wrapper.find('.class-subtitle').text()).toContain('1 Enrolled Students');
+  });
+
+  it('saves other changes without moving when the class is left alone', async () => {
+    const id = await addStudent('Amina Bello');
+    wrapper = await mountPage(1);
+    await wrapper.find('.btn-edit-student').trigger('click');
+    await pick(wrapper, 'Primary 3');
+    await pick(wrapper, 'Primary 1');
+    await wrapper.find('#gName').setValue('Mrs Bello');
+    await wrapper.find('form').trigger('submit');
+
+    await settle(() => expect(toastState.message).toBe('Student updated successfully!'));
+    expect(await db.students.get(id)).toMatchObject({ ...cls, gName: 'Mrs Bello' });
+    expect(names(wrapper)).toEqual(['Amina Bello']);
+  });
+
+  it('forgets a class picked in a form that was cancelled', async () => {
+    const id = await addStudent('Amina Bello');
+    wrapper = await mountPage(1);
+    await wrapper.find('.btn-edit-student').trigger('click');
+    await pick(wrapper, 'Primary 3');
+    await wrapper.find('.close-x').trigger('click');
+
+    await wrapper.find('.btn-edit-student').trigger('click');
+    expect(classField(wrapper).element.selectedOptions[0].text).toBe('Primary 1');
+    await wrapper.find('form').trigger('submit');
+
+    await settle(() => expect(toastState.message).toBe('Student updated successfully!'));
+    expect(await db.students.get(id)).toMatchObject(cls);
+  });
+});
+
 describe('the student list', () => {
   beforeEach(async () => {
     const amina = await addStudent('Amina Bello');
