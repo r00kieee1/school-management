@@ -71,17 +71,22 @@ export function generateStudentCSVString(
   return lines.join('\n');
 }
 
-export function exportStudentCSV(student?: ExportStudent | null, results: ExportResult[] = [], period?: Period): void {
-  const csvContent = generateStudentCSVString(student, results, period);
-  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+// Hands the browser a file to save, made from text.
+export function downloadFile(fileName: string, content: string, type: string): void {
+  const blob = new Blob([content], { type });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
-  const sanitizedName = (student?.fullName || 'student').replace(/[^a-z0-9]/gi, '_').toLowerCase();
   link.setAttribute('href', url);
-  const suffix = period ? `_${period.session.replace('/', '-')}_term_${period.term}` : '';
-  link.setAttribute('download', `${sanitizedName}${suffix}_report_card.csv`);
+  link.setAttribute('download', fileName);
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
+}
+
+export function exportStudentCSV(student?: ExportStudent | null, results: ExportResult[] = [], period?: Period): void {
+  const csvContent = generateStudentCSVString(student, results, period);
+  const sanitizedName = (student?.fullName || 'student').replace(/[^a-z0-9]/gi, '_').toLowerCase();
+  const suffix = period ? `_${period.session.replace('/', '-')}_term_${period.term}` : '';
+  downloadFile(`${sanitizedName}${suffix}_report_card.csv`, csvContent, 'text/csv;charset=utf-8;');
 }
