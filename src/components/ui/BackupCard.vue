@@ -9,10 +9,10 @@
     <p class="backup-last" :class="{ 'backup-last-none': !lastExportedAt }">{{ lastExportLabel }}</p>
 
     <div class="backup-actions">
-      <button type="button" class="backup-btn backup-btn-primary" :disabled="busy" @click="exportData">
+      <button type="button" class="btn btn-primary backup-btn" :disabled="busy" @click="exportData">
         📤 Export all data
       </button>
-      <button type="button" class="backup-btn" :disabled="busy" @click="fileInput?.click()">
+      <button type="button" class="btn btn-secondary backup-btn" :disabled="busy" @click="fileInput?.click()">
         📥 Import from a file
       </button>
       <input
@@ -198,38 +198,6 @@ async function confirmImport(): Promise<void> {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3);
-}
-
-.backup-btn {
-  padding: var(--space-3) var(--space-5);
-  background: var(--color-surface-alt);
-  color: var(--color-text);
-  font-family: var(--font-body);
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  cursor: pointer;
-  transition: background var(--transition-fast);
-}
-
-.backup-btn:hover {
-  background: var(--color-border);
-}
-
-.backup-btn-primary {
-  background: var(--color-primary);
-  color: #FFFFFF;
-  border-color: transparent;
-}
-
-.backup-btn-primary:hover {
-  background: var(--color-primary-hover);
-}
-
-.backup-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
 }
 
 .backup-file {
