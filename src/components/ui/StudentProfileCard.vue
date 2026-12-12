@@ -69,22 +69,10 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import type { StudentWithPosition } from '../../data/types';
 
-export interface StudentProfile {
-  id?: number;
-  fullName: string;
-  gender?: string;
-  dob?: string;
-  bloodGroup?: string;
-  position?: number;
-  allergies?: string;
-  gName?: string;
-  gNumber?: string;
-  fName?: string;
-  mName?: string;
-  passport?: string | null;
-  [key: string]: any;
-}
+// What the card shows: a student and their position for the term in use.
+export type StudentProfile = StudentWithPosition;
 
 const props = defineProps<{
   student: StudentProfile | null;
