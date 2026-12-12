@@ -58,6 +58,8 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
   const sectionName = params.sectionName as string | undefined;
   const className = params.className as string | undefined;
   const studentId = params.studentId as string | undefined;
+  // A page under a class, such as its broadsheet.
+  const classCrumb = route.meta.crumb as string | undefined;
 
   if (sectionName) {
     const secTo = className || studentId ? `/section/${sectionName}` : null;
@@ -68,7 +70,7 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
   }
 
   if (className) {
-    const classTo = studentId ? `/class/${sectionName}/${className}` : null;
+    const classTo = studentId || classCrumb ? `/class/${sectionName}/${className}` : null;
     crumbs.push({
       label: className,
       to: classTo
@@ -79,6 +81,10 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
     crumbs.push({
       label: 'Student Details'
     });
+  }
+
+  if (classCrumb) {
+    crumbs.push({ label: classCrumb });
   }
 
   if (crumbs.length === 1 && path !== '/') {

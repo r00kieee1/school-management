@@ -27,6 +27,14 @@ describe('routes for sections and classes', () => {
     expect((await open('/student/Primary/Anything/1')).name).toBe('NotFound');
   });
 
+  it('opens the broadsheet of a class the school has, and only of those', async () => {
+    const route = await open('/class/Primary/Primary 1/broadsheet');
+    expect(route.name).not.toBe('NotFound');
+    expect(route.params).toEqual({ sectionName: 'Primary', className: 'Primary 1' });
+    expect(route.meta.crumb).toBe('Broadsheet');
+    expect((await open('/class/Primary/Anything/broadsheet')).name).toBe('NotFound');
+  });
+
   it('checks again when going from one class straight to another', async () => {
     await open('/class/Primary/Primary 1');
     expect((await open('/class/Primary/Primary 9')).name).toBe('NotFound');

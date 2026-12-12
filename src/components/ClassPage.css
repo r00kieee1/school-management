@@ -10,6 +10,11 @@
   margin-bottom: var(--space-6);
 }
 
+.class-header-actions {
+  display: flex;
+  gap: var(--space-3);
+}
+
 .class-subtitle {
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);

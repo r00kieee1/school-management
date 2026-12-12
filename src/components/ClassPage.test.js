@@ -239,3 +239,20 @@ describe('deleting a student', () => {
     expect(left.map(r => [r.studentId, r.position]).sort()).toEqual([[amina, 2], [bola, 1]]);
   });
 });
+
+describe('the broadsheet button', () => {
+  it('opens the broadsheet of the class', async () => {
+    await addStudent('Amina Bello');
+    wrapper = await mountPage(1);
+
+    await wrapper.find('.btn-broadsheet').trigger('click');
+
+    expect(push).toHaveBeenCalledWith('/class/Primary/Primary 1/broadsheet');
+  });
+
+  it('is not offered for a class with no students', async () => {
+    wrapper = await mountPage();
+
+    expect(wrapper.find('.btn-broadsheet').exists()).toBe(false);
+  });
+});
