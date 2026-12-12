@@ -168,7 +168,7 @@
         <div class="form-grid">
 
           <!-- Full Name -->
-          <div class="form-group form-group-inline" style="grid-column: span 2;">
+          <div class="form-group form-group-inline form-row-full">
             <label for="fullName">Full Name:</label>
             <div style="flex: 1;">
               <input type="text" id="fullName" v-model="newStudent.fullName" :class="{ 'input-error': formErrors.fullName }" :aria-invalid="Boolean(formErrors.fullName)" data-autofocus />
@@ -177,7 +177,7 @@
           </div>
 
           <!-- Date of Birth -->
-          <div class="form-group form-group-inline" style="grid-column: span 2;">
+          <div class="form-group form-group-inline form-row-full">
             <label for="dob">Date of Birth:</label>
             <div style="flex: 1;">
               <input type="date" id="dob" v-model="newStudent.dob" :class="{ 'input-error': formErrors.dob }" :aria-invalid="Boolean(formErrors.dob)" />
@@ -237,13 +237,13 @@
           </div>
 
           <!-- Allergies -->
-          <div class="form-group" style="grid-column: span 2;">
+          <div class="form-group form-row-full">
             <label for="allergies">Allergies (if any):</label>
             <input type="text" id="allergies" v-model="newStudent.allergies" />
           </div>
 
           <!-- Passport Upload -->
-          <div class="form-group" style="grid-column: span 2;">
+          <div class="form-group form-row-full">
             <label for="passport">Passport Photo (Max 5MB):</label>
             <input type="file" id="passport" @change="handlePassportUpload" accept="image/*" />
             <div class="passport-upload-note">Only image files under 5MB are allowed.</div>
