@@ -239,30 +239,50 @@ watch([studentId, sectionName, className, period], async () => {
   await getStudentDetails();
 });
 
+// Counts the loads started. One that is still reading when a newer one starts,
+// or when the page is left, is stale: what it finds belongs to an address the
+// user is no longer on, so it is dropped.
+let latestLoad = 0;
+
+onUnmounted(() => {
+  latestLoad++;
+});
+
 async function getStudentDetails(): Promise<void> {
+  const load = ++latestLoad;
+  const isStale = (): boolean => load !== latestLoad;
+  // Read once, here: after an await the address may have changed.
+  const id = studentId.value;
+  const section = sectionName.value;
+  const cls = className.value;
+  const term = period.value;
+
   student.value = null;
   results.value = [];
-  if (!studentId.value) return;
+  if (!id) return;
 
-  const found = await db.students.get(studentId.value);
-  if (found) {
-    // Opened under a class the student is not in: go to the student's own
-    // address, so scores are never read or saved against the wrong class.
-    if (found.section !== sectionName.value || found.class !== className.value) {
-      await router.replace(`/student/${found.section}/${found.class}/${found.id}`);
-      return;
-    }
-    await ready;
-    subjectLimit.value = subjectLimitFor(await getSubjectLimits(), sectionName.value, className.value);
-    const saved = await getTermResult(studentId.value, period.value);
-    student.value = { ...found, position: saved?.position };
-    const savedSubjects = (saved?.subjects || []).map(s => ({ ...s })) as SubjectResult[];
+  const found = await db.students.get(id);
+  if (isStale() || !found) return;
 
-    results.value = savedSubjects.length > 0
-      ? savedSubjects
-      : [{ subject: '', testMark: null, examMark: null, total: 0, grade: '', gradeColor: '' }];
-    savedSnapshot.value = snapshot(results.value);
+  // Opened under a class the student is not in: go to the student's own
+  // address, so scores are never read or saved against the wrong class.
+  if (found.section !== section || found.class !== cls) {
+    await router.replace(`/student/${found.section}/${found.class}/${found.id}`);
+    return;
   }
+  await ready;
+  const limits = await getSubjectLimits();
+  const saved = await getTermResult(id, term);
+  if (isStale()) return;
+
+  subjectLimit.value = subjectLimitFor(limits, section, cls);
+  student.value = { ...found, position: saved?.position };
+  const savedSubjects = (saved?.subjects || []).map(s => ({ ...s })) as SubjectResult[];
+
+  results.value = savedSubjects.length > 0
+    ? savedSubjects
+    : [{ subject: '', testMark: null, examMark: null, total: 0, grade: '', gradeColor: '' }];
+  savedSnapshot.value = snapshot(results.value);
 }
 
 function handleTestInput(index: number): void {

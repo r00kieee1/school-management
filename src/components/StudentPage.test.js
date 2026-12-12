@@ -2,7 +2,9 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mount, flushPromises } from '@vue/test-utils';
+import { reactive } from 'vue';
 import db from '../db';
+import * as resultsData from '../data/results';
 import { saveTermResult } from '../data/results';
 import { saveSubjectLimits } from '../data/settings';
 import { usePeriod } from '../composables/usePeriod';
@@ -10,7 +12,8 @@ import { PRIMARY_SUBJECTS } from '../utils/subjects';
 import { toastState, hideToast } from '../utils/toast';
 import StudentPage from './StudentPage.vue';
 
-const route = { params: {} };
+// Reactive, as the router's is, so the page sees the address change.
+const route = reactive({ params: {} });
 const replace = vi.fn();
 // The guards the page registers with the router, to call as the router would.
 const guards = {};
@@ -617,5 +620,44 @@ describe('the subject limit', () => {
     const [saved] = await db.results.toArray();
     expect(saved.subjects.map(s => s.subject)).toEqual(['Mathematics', 'English Language', 'Basic Science']);
     expect(saved.subjects[0].total).toBe(80);
+  });
+});
+
+describe('leaving while the page is still loading', () => {
+  it('drops the load instead of asking for results without a student', async () => {
+    const getTermResult = vi.spyOn(resultsData, 'getTermResult');
+    const id = await addStudent('Amina Bello');
+    await saveTermResult({ id, ...cls }, period.value, [{ subject: 'Mathematics', testMark: 36, examMark: 50, total: 86, grade: 'A' }]);
+    route.params = { sectionName: cls.section, className: cls.class, studentId: String(id) };
+    wrapper = mount(StudentPage, { attachTo: document.body });
+
+    // Back to the class page before the student has loaded.
+    route.params = { sectionName: cls.section, className: cls.class };
+    await flushPromises();
+    await new Promise(resolve => setTimeout(resolve, 100));
+    await flushPromises();
+
+    expect(getTermResult.mock.calls.every(([studentId]) => Number.isInteger(studentId))).toBe(true);
+    expect(wrapper.find('tbody tr').exists()).toBe(false);
+    getTermResult.mockRestore();
+  });
+
+  it('shows the student gone to, not the one left behind', async () => {
+    const amina = await addStudent('Amina Bello');
+    const bola = await addStudent('Bola Adewale');
+    await saveTermResult({ id: amina, ...cls }, period.value, [{ subject: 'Mathematics', testMark: 36, examMark: 50, total: 86, grade: 'A' }]);
+    await saveTermResult({ id: bola, ...cls }, period.value, [{ subject: 'English Language', testMark: 10, examMark: 20, total: 30, grade: 'F' }]);
+    route.params = { sectionName: cls.section, className: cls.class, studentId: String(amina) };
+    wrapper = mount(StudentPage, { attachTo: document.body });
+
+    route.params = { sectionName: cls.section, className: cls.class, studentId: String(bola) };
+    await settle(() => expect(wrapper.find('tbody tr select').element.value).toBe('English Language'));
+    await new Promise(resolve => setTimeout(resolve, 100));
+    await flushPromises();
+
+    expect(wrapper.findAll('tbody tr')).toHaveLength(1);
+    expect(wrapper.find('tbody tr select').element.value).toBe('English Language');
+    expect(wrapper.text()).toContain('Bola Adewale');
+    expect(wrapper.text()).not.toContain('Amina Bello');
   });
 });
