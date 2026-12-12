@@ -61,6 +61,7 @@ The pull request says what was checked and what was seen, with the actual values
 
 ## Commits
 
+- **Small and atomic.** One logical change per commit.
 - **One line.** No body, no trailers, no footers.
 - **Conventional Commits:** `type(scope): summary`, with the scope optional and lowercase, and no full stop at the end. Types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
 - **At most 100 characters.**
@@ -119,6 +120,33 @@ These were decided by the owner. A change that touches marks, positions, subject
 
 **Unsaved marks**
 - Marks on screen that differ from what is saved are never dropped without asking: save, discard or stay.
+
+## Principles of the code
+
+Two principles, followed strictly, and three working rules that come with them.
+
+**DRY: one copy of everything**
+- Before writing something, look for it. Reuse the function, component, composable or style that already does the job, the way the other screens use it.
+- If the second use needs a slightly different shape, extend or extract the existing code. Never write a second copy of the logic.
+- Duplication found while working is refactored, not added to. If removing it is outside the issue in hand, open an issue for it.
+- In this codebase that means, for example: marks go through `src/utils/grading.ts`, sections and classes through `src/data/sections.ts`, confirmations through `ConfirmDialog`, messages through `showToast`, images through `compressImage`.
+
+**SOLID: each thing has one job and one home**
+- **Single responsibility.** A unit does one thing. Rules and calculations live in `src/utils/`, database access in `src/data/`, shared state in `src/composables/`, and a component only shows things and passes on what the user did.
+- **Open to extension, closed to modification.** Add behaviour by extending what is there (a new prop, a new option, a new function beside the old one) where the code allows it, instead of rewriting something that works and is tested.
+- **Substitution.** Anything that takes the place of another keeps its promises: a new version of a function or component still does everything its callers rely on.
+- **Small interfaces.** A component takes the props it needs and no more; a function takes the values it needs, not a whole record it reads one field from.
+- **Depend on abstractions.** Components call the functions in `src/data/` and `src/utils/`; they do not reach into the database or repeat a rule themselves.
+- For every new responsibility, be able to say where it lives and why there.
+
+**Stay inside the issue**
+- A change does what its issue asks and nothing else. Work that belongs to another issue, even in the same file, even if it is cheap, goes into that issue or a new one.
+
+**Moving code keeps its behaviour**
+- When code is extracted or moved, list everything the old code also did (what it reset, what it saved, what it showed, its labels for screen readers) and keep each one, with a test.
+
+**Write code like the code around it**
+- Match the naming, the idiom and the amount of commenting of the file being changed.
 
 ## Rules of the code
 
