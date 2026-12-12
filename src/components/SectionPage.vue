@@ -20,6 +20,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { classesIn } from '../data/sections';
 
 const route = useRoute();
 const router = useRouter();
@@ -32,12 +33,7 @@ onMounted(() => {
 });
 
 function getClasses(): void {
-  const sectionClasses: Record<string, string[]> = {
-    Nursery: ['Pre-Nursery', 'Nursery 1', 'Nursery 2'],
-    Primary: ['Primary 1', 'Primary 2', 'Primary 3', 'Primary 4', 'Primary 5'],
-    Secondary: ['JSS-1', 'JSS-2', 'JSS-3', 'SS-1', 'SS-2', 'SS-3']
-  };
-  classes.value = sectionClasses[sectionName.value] || [];
+  classes.value = classesIn(sectionName.value);
 }
 
 function goToClass(className: string): void {
