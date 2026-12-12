@@ -4,16 +4,16 @@
 import db from '../db';
 import { rankStudents } from '../utils/grading';
 import type { Period } from '../utils/terms';
-import type { TermResultRow } from './legacy';
+import type { TermResultRow } from './types';
 
-export type { TermResultRow } from './legacy';
+export type { TermResultRow } from './types';
 
 interface ClassRef {
   section: string;
   class: string;
 }
 
-const results = () => (db as any).results;
+const results = () => db.results;
 
 export async function getTermResult(studentId: number, period: Period): Promise<TermResultRow | undefined> {
   return results()

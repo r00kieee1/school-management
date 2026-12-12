@@ -1,9 +1,18 @@
-import Dexie from 'dexie';
+import Dexie, { type Table } from 'dexie';
 import { sessionFor } from './utils/terms';
-import { legacyResultFor } from './data/legacy';
+import { legacyResultFor, type LegacyStudent } from './data/legacy';
 import { rankStudents } from './utils/grading';
+import type { Student, TermResultRow, SchoolSettings } from './data/types';
 
-const db = new Dexie('SchoolDatabase');
+// The database with its tables typed. Every table's key is a number that the
+// database gives out.
+type SchoolDatabase = Dexie & {
+  students: Table<Student, number>;
+  results: Table<TermResultRow, number>;
+  schoolSettings: Table<SchoolSettings, number>;
+};
+
+const db = new Dexie('SchoolDatabase') as SchoolDatabase;
 
 // Version 1 (legacy — do not modify, only add new versions below)
 db.version(1).stores({
@@ -27,8 +36,8 @@ db.version(3).stores({
   results: '++id, studentId, [studentId+session+term], [section+class+session+term]'
 }).upgrade(async tx => {
   const session = sessionFor(new Date());
-  const rows = [];
-  await tx.table('students').toCollection().modify(student => {
+  const rows: TermResultRow[] = [];
+  await tx.table<LegacyStudent>('students').toCollection().modify(student => {
     const row = legacyResultFor(student, session);
     if (row) rows.push(row);
     delete student.subjects;
@@ -40,12 +49,13 @@ db.version(3).stores({
 // Version 4: students with the same total now share a class position, so the
 //            positions saved before are worked out again.
 db.version(4).stores({}).upgrade(async tx => {
-  const rows = await tx.table('results').toArray();
-  const classes = new Map();
+  const rows = await tx.table<TermResultRow>('results').toArray();
+  const classes = new Map<string, TermResultRow[]>();
   for (const row of rows) {
     const key = JSON.stringify([row.section, row.class, row.session, row.term]);
-    if (!classes.has(key)) classes.set(key, []);
-    classes.get(key).push(row);
+    const classRows = classes.get(key) ?? [];
+    classRows.push(row);
+    classes.set(key, classRows);
   }
   for (const classRows of classes.values()) {
     for (const ranked of rankStudents(classRows)) {

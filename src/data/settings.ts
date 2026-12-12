@@ -4,7 +4,7 @@
 import db from '../db';
 import { cleanLimits, type SubjectLimits } from '../utils/subjectLimits';
 
-const settings = () => (db as any).schoolSettings;
+const settings = () => db.schoolSettings;
 
 // The subject limits the school has set; empty until it sets any.
 export async function getSubjectLimits(): Promise<Required<SubjectLimits>> {
