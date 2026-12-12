@@ -8,7 +8,10 @@
           <h2 class="scores-title">Academic Scores & Grades</h2>
           <p class="scores-period">{{ periodLabel(period) }}</p>
         </div>
-        <span class="scores-count">{{ results.length }} Subjects Recorded</span>
+        <div class="scores-status">
+          <span v-if="hasUnsaved" class="unsaved-badge">Unsaved changes</span>
+          <span class="scores-count">{{ results.length }} Subjects Recorded</span>
+        </div>
       </div>
 
       <table>
@@ -89,6 +92,20 @@
       :session="sessionSummary"
       @close="showReportModal = false"
     />
+
+    <!-- Asked before unsaved marks would be lost -->
+    <ConfirmDialog
+      :visible="showUnsavedDialog"
+      title="Unsaved marks"
+      :message="`The marks for ${student.fullName || 'this student'} have changes that are not saved.`"
+      confirm-text="Save"
+      alt-text="Discard"
+      cancel-text="Stay"
+      type="info"
+      @confirm="answerUnsaved('save')"
+      @alt="answerUnsaved('discard')"
+      @cancel="answerUnsaved('stay')"
+    />
   </div>
   <div v-else class="page empty-state">
     <p>Student not found.</p>
@@ -96,8 +113,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
+import { useRoute, useRouter, onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router';
 import db from '../db';
 import { getTermResult, getSessionResults, saveTermResult } from '../data/results';
 import { usePeriod } from '../composables/usePeriod';
@@ -105,16 +122,17 @@ import { periodLabel, summarizeSession, type SessionSummary } from '../utils/ter
 import { showToast } from '../utils/toast';
 import { getSubjectsForSection } from '../utils/subjects';
 import { exportStudentCSV } from '../utils/export';
-import { ABSENT_LABEL } from '../utils/grading';
+import { ABSENT_LABEL, isAbsent } from '../utils/grading';
 import { useGrading, type SubjectResult } from '../composables/useGrading';
 import GradeBadge from './ui/GradeBadge.vue';
 import StudentProfileCard, { type StudentProfile } from './ui/StudentProfileCard.vue';
 import ReportCard from './ui/ReportCard.vue';
+import ConfirmDialog from './ui/ConfirmDialog.vue';
 
 const route = useRoute();
 const router = useRouter();
 const { validateTestMark, validateExamMark, calculateTotalAndGrade } = useGrading();
-const { period, ready } = usePeriod();
+const { period, ready, guardPeriodChange } = usePeriod();
 
 const sectionName = computed<string>(() => (route.params.sectionName as string) || '');
 const className = computed<string>(() => (route.params.className as string) || '');
@@ -127,6 +145,67 @@ const sessionSummary = ref<SessionSummary | null>(null);
 
 const subjects = computed<string[]>(() => {
   return getSubjectsForSection(sectionName.value);
+});
+
+// What would be saved, as text: the rows that name a subject, with their
+// marks. A row with no subject yet holds nothing to lose.
+function snapshot(rows: SubjectResult[]): string {
+  return JSON.stringify(
+    rows
+      .filter(r => Boolean(r.subject))
+      .map(r => [r.subject, isAbsent(r.testMark) ? null : r.testMark, isAbsent(r.examMark) ? null : r.examMark])
+  );
+}
+
+const savedSnapshot = ref<string>(snapshot([]));
+const hasUnsaved = computed<boolean>(() => student.value !== null && snapshot(results.value) !== savedSnapshot.value);
+
+type UnsavedChoice = 'save' | 'discard' | 'stay';
+const showUnsavedDialog = ref<boolean>(false);
+let resolveUnsaved: ((choice: UnsavedChoice) => void) | null = null;
+
+function askUnsaved(): Promise<UnsavedChoice> {
+  // Asked again while the dialog is already open: the earlier question stands.
+  if (resolveUnsaved) return Promise.resolve('stay');
+  showUnsavedDialog.value = true;
+  return new Promise(resolve => {
+    resolveUnsaved = resolve;
+  });
+}
+
+function answerUnsaved(choice: UnsavedChoice): void {
+  showUnsavedDialog.value = false;
+  const resolve = resolveUnsaved;
+  resolveUnsaved = null;
+  resolve?.(choice);
+}
+
+// Whether it is fine to move away from the marks on screen: at once when
+// nothing is unsaved, otherwise after asking. Saving that fails means staying.
+async function canLeave(): Promise<boolean> {
+  if (!hasUnsaved.value) return true;
+  const choice = await askUnsaved();
+  if (choice === 'stay') return false;
+  if (choice === 'save') return saveScores();
+  savedSnapshot.value = snapshot(results.value);
+  return true;
+}
+
+function warnBeforeUnload(event: BeforeUnloadEvent): void {
+  if (!hasUnsaved.value) return;
+  event.preventDefault();
+  event.returnValue = '';
+}
+
+onBeforeRouteLeave(canLeave);
+onBeforeRouteUpdate(canLeave);
+const stopGuardingPeriod = guardPeriodChange(canLeave);
+window.addEventListener('beforeunload', warnBeforeUnload);
+
+onUnmounted(() => {
+  stopGuardingPeriod();
+  window.removeEventListener('beforeunload', warnBeforeUnload);
+  answerUnsaved('stay');
 });
 
 onMounted(async () => {
@@ -158,6 +237,7 @@ async function getStudentDetails(): Promise<void> {
     results.value = savedSubjects.length > 0
       ? savedSubjects
       : [{ subject: '', testMark: null, examMark: null, total: 0, grade: '', gradeColor: '' }];
+    savedSnapshot.value = snapshot(results.value);
   }
 }
 
@@ -192,11 +272,12 @@ function isSubjectSelected(subject: string, currentIndex: number): boolean {
   return results.value.some((res, idx) => idx !== currentIndex && res.subject === subject);
 }
 
-async function saveScores(): Promise<void> {
+// Resolves to whether the scores were saved.
+async function saveScores(): Promise<boolean> {
   // A blank mark is allowed: it records that the student was absent.
   if (results.value.some(r => !r.subject)) {
     showToast('Please pick a subject for every row before saving.', 'error');
-    return;
+    return false;
   }
   results.value.forEach((_, index) => {
     validateTestMark(results.value, index);
@@ -212,11 +293,13 @@ async function saveScores(): Promise<void> {
       );
       await getStudentDetails();
       showToast('Academic scores saved successfully!', 'success');
+      return true;
     } catch (err) {
       console.error('Failed to save scores:', err);
       showToast('Failed to save scores. Please try again.', 'error');
     }
   }
+  return false;
 }
 
 // The report card sums up the session from the saved terms, with the scores
@@ -275,6 +358,21 @@ function handleExportCSV(): void {
   font-size: var(--font-size-sm);
   color: var(--color-text-muted);
   margin: var(--space-1) 0 0;
+}
+
+.scores-status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.unsaved-badge {
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: #92400E;
+  background: var(--color-warning-bg);
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
 }
 
 .scores-count {

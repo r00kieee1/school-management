@@ -11,10 +11,14 @@ import StudentPage from './StudentPage.vue';
 
 const route = { params: {} };
 const replace = vi.fn();
+// The guards the page registers with the router, to call as the router would.
+const guards = {};
 
 vi.mock('vue-router', () => ({
   useRoute: () => route,
   useRouter: () => ({ replace }),
+  onBeforeRouteLeave: fn => { guards.leave = fn; },
+  onBeforeRouteUpdate: fn => { guards.update = fn; },
 }));
 
 const cls = { section: 'Primary', class: 'Primary 1' };
@@ -341,5 +345,194 @@ describe('saving scores', () => {
     await setPeriod(firstTerm);
     await settle(() => expect(row(wrapper, 0).find('select').element.value).toBe('Mathematics'));
     expect(cells(wrapper, 0)[3]).toBe('85');
+  });
+});
+
+describe('unsaved marks', () => {
+  const second = { session: firstTerm.session, term: 2 };
+  const dialog = () => wrapper.find('.confirm-modal');
+  const choose = async label => {
+    await dialog().findAll('button').find(b => b.text() === label).trigger('click');
+  };
+  const unsavedBadge = () => wrapper.find('.unsaved-badge').exists();
+
+  it('has nothing to warn about on a page just opened', async () => {
+    wrapper = await mountPage(amina);
+
+    expect(unsavedBadge()).toBe(false);
+    expect(await guards.leave()).toBe(true);
+    expect(dialog().exists()).toBe(false);
+  });
+
+  it('does not count an empty row as unsaved', async () => {
+    wrapper = await mountPage(amina);
+    await button(wrapper, 'Add Subject').trigger('click');
+
+    expect(unsavedBadge()).toBe(false);
+    expect(await guards.leave()).toBe(true);
+  });
+
+  it('marks the page as unsaved once a mark is typed, and clean again after saving', async () => {
+    wrapper = await mountPage(amina);
+    await enter(wrapper, 0, 'Mathematics', 35, 50);
+    expect(unsavedBadge()).toBe(true);
+
+    await button(wrapper, 'Save Scores').trigger('click');
+    await settle(() => expect(toastState).toMatchObject({ visible: true, type: 'success' }));
+    expect(unsavedBadge()).toBe(false);
+    expect(await guards.leave()).toBe(true);
+  });
+
+  it('is clean again when a changed mark is put back', async () => {
+    await saveTermResult({ id: amina, ...cls }, firstTerm, [
+      { subject: 'Mathematics', testMark: 30, examMark: 45, total: 75, grade: 'A' },
+    ]);
+    wrapper = await mountPage(amina);
+    const exam = row(wrapper, 0).findAll('input')[1];
+
+    await exam.setValue('');
+    expect(unsavedBadge()).toBe(true);
+    await exam.setValue(45);
+    expect(unsavedBadge()).toBe(false);
+  });
+
+  it('asks before leaving the page, and stays when told to', async () => {
+    wrapper = await mountPage(amina);
+    await enter(wrapper, 0, 'Mathematics', 35, 50);
+
+    const leaving = guards.leave();
+    await flushPromises();
+    expect(dialog().text()).toContain('Amina Bello');
+    expect(dialog().findAll('button').map(b => b.text())).toEqual(['Stay', 'Discard', 'Save']);
+
+    await choose('Stay');
+    expect(await leaving).toBe(false);
+    expect(dialog().exists()).toBe(false);
+    expect(row(wrapper, 0).findAll('input').map(i => i.element.value)).toEqual(['35', '50']);
+    expect(await db.results.count()).toBe(0);
+  });
+
+  it('leaves without saving when the marks are discarded', async () => {
+    wrapper = await mountPage(amina);
+    await enter(wrapper, 0, 'Mathematics', 35, 50);
+
+    const leaving = guards.leave();
+    await flushPromises();
+    await choose('Discard');
+
+    expect(await leaving).toBe(true);
+    expect(await db.results.count()).toBe(0);
+  });
+
+  it('saves first and then leaves when asked to save', async () => {
+    wrapper = await mountPage(amina);
+    await enter(wrapper, 0, 'Mathematics', 35, 50);
+
+    const leaving = guards.leave();
+    await flushPromises();
+    await choose('Save');
+
+    expect(await leaving).toBe(true);
+    const [saved] = await db.results.toArray();
+    expect(saved.subjects[0]).toMatchObject({ subject: 'Mathematics', total: 85 });
+  });
+
+  it('stays when the save is refused', async () => {
+    wrapper = await mountPage(amina);
+    await enter(wrapper, 0, 'Mathematics', 35, 50);
+    await button(wrapper, 'Add Subject').trigger('click');
+
+    const leaving = guards.leave();
+    await flushPromises();
+    await choose('Save');
+
+    expect(await leaving).toBe(false);
+    expect(toastState).toMatchObject({ visible: true, type: 'error' });
+    expect(await db.results.count()).toBe(0);
+  });
+
+  it('asks the same before going from one student to another', async () => {
+    wrapper = await mountPage(amina);
+    await enter(wrapper, 0, 'Mathematics', 35, 50);
+
+    const moving = guards.update();
+    await flushPromises();
+    expect(dialog().exists()).toBe(true);
+    await choose('Stay');
+    expect(await moving).toBe(false);
+  });
+
+  it('keeps the term when told to stay', async () => {
+    wrapper = await mountPage(amina);
+    await enter(wrapper, 0, 'Mathematics', 35, 50);
+
+    const changing = setPeriod(second);
+    await settle(() => expect(dialog().exists()).toBe(true));
+    await choose('Stay');
+
+    expect(await changing).toBe(false);
+    expect(period.value.term).toBe(1);
+    expect(row(wrapper, 0).findAll('input').map(i => i.element.value)).toEqual(['35', '50']);
+  });
+
+  it('changes the term and drops the marks when they are discarded', async () => {
+    wrapper = await mountPage(amina);
+    await enter(wrapper, 0, 'Mathematics', 35, 50);
+
+    const changing = setPeriod(second);
+    await settle(() => expect(dialog().exists()).toBe(true));
+    await choose('Discard');
+
+    expect(await changing).toBe(true);
+    await settle(() => expect(wrapper.find('.scores-period').text()).toContain('Second Term'));
+    await settle(() => expect(row(wrapper, 0).find('select').element.value).toBe(''));
+    expect(await db.results.count()).toBe(0);
+  });
+
+  it('saves the marks in the term they were typed in before changing term', async () => {
+    wrapper = await mountPage(amina);
+    await enter(wrapper, 0, 'Mathematics', 35, 50);
+
+    const changing = setPeriod(second);
+    await settle(() => expect(dialog().exists()).toBe(true));
+    await choose('Save');
+
+    expect(await changing).toBe(true);
+    await settle(() => expect(wrapper.find('.scores-period').text()).toContain('Second Term'));
+    const saved = await db.results.toArray();
+    expect(saved.map(r => [r.term, r.subjects[0].total])).toEqual([[1, 85]]);
+  });
+
+  it('changes the term without asking when nothing is unsaved', async () => {
+    wrapper = await mountPage(amina);
+
+    expect(await setPeriod(second)).toBe(true);
+    expect(dialog().exists()).toBe(false);
+  });
+
+  it('warns the browser before the tab closes, only while marks are unsaved', async () => {
+    wrapper = await mountPage(amina);
+    const closing = () => {
+      const event = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+
+    expect(closing()).toBe(false);
+    await enter(wrapper, 0, 'Mathematics', 35, 50);
+    expect(closing()).toBe(true);
+
+    wrapper.unmount();
+    wrapper = null;
+    expect(closing()).toBe(false);
+  });
+
+  it('stops watching term changes once the page is closed', async () => {
+    wrapper = await mountPage(amina);
+    await enter(wrapper, 0, 'Mathematics', 35, 50);
+    wrapper.unmount();
+    wrapper = null;
+
+    expect(await setPeriod(second)).toBe(true);
   });
 });

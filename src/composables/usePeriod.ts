@@ -19,7 +19,22 @@ async function load(): Promise<void> {
   }
 }
 
-async function setPeriod(next: Period): Promise<void> {
+// A page holding unsaved work can ask to be consulted before the period
+// changes. Returning false keeps the period as it is.
+export type PeriodGuard = (next: Period) => boolean | Promise<boolean>;
+let guard: PeriodGuard | null = null;
+
+// Registers the guard and returns the function that removes it.
+function guardPeriodChange(fn: PeriodGuard): () => void {
+  guard = fn;
+  return () => {
+    if (guard === fn) guard = null;
+  };
+}
+
+// Changes the period in use. Resolves to false when a guard refused it.
+async function setPeriod(next: Period): Promise<boolean> {
+  if (guard && !(await guard(next))) return false;
   period.value = { ...next };
   const table = (db as any).schoolSettings;
   const [settings] = await table.toArray();
@@ -29,9 +44,10 @@ async function setPeriod(next: Period): Promise<void> {
   } else {
     await table.add({ name: '', logoUrl: '', ...fields });
   }
+  return true;
 }
 
 export function usePeriod() {
   if (!loaded) loaded = load();
-  return { period: readonly(period), ready: loaded, setPeriod };
+  return { period: readonly(period), ready: loaded, setPeriod, guardPeriodChange };
 }
