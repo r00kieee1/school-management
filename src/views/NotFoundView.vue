@@ -7,7 +7,7 @@
         The page or school section you are looking for does not exist, has been removed, or is temporarily unavailable.
       </p>
       <div class="error-actions">
-        <router-link to="/" class="btn-home">
+        <router-link to="/" class="btn btn-primary btn-home">
           ← Return to Dashboard
         </router-link>
       </div>
@@ -71,21 +71,4 @@
   justify-content: center;
 }
 
-.btn-home {
-  display: inline-flex;
-  align-items: center;
-  padding: var(--space-3) var(--space-6);
-  background: var(--color-primary);
-  color: #FFFFFF;
-  text-decoration: none;
-  font-weight: 600;
-  font-size: var(--font-size-sm);
-  border-radius: var(--radius-md);
-  transition: background var(--transition-fast);
-}
-
-.btn-home:hover {
-  background: var(--color-primary-hover);
-  text-decoration: none;
-}
 </style>

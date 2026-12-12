@@ -2,8 +2,8 @@
   <div class="report-card-modal-overlay" @click.self="emit('close')">
     <div class="report-card-modal">
       <div class="modal-actions-bar no-print">
-        <button class="btn-print" @click="printReport">🖨 Print Report Card</button>
-        <button class="btn-close" @click="emit('close')">&times;</button>
+        <button class="btn btn-primary btn-print" @click="printReport">🖨 Print Report Card</button>
+        <button class="btn btn-ghost-danger btn-icon btn-close" @click="emit('close')">&times;</button>
       </div>
 
       <!-- Printable Report Sheet -->
@@ -231,29 +231,10 @@ function printReport(): void {
   border-bottom: 1px solid var(--color-border);
 }
 
-.btn-print {
-  padding: var(--space-2) var(--space-4);
-  background: var(--color-primary);
-  color: #FFFFFF;
-  border: none;
-  border-radius: var(--radius-md);
-  font-weight: 600;
-  font-size: var(--font-size-sm);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
+/* The close mark is a large ×. */
 .btn-close {
-  background: transparent;
-  border: none;
-  font-size: 1.8rem;
-  color: var(--color-text-muted);
-  cursor: pointer;
-  line-height: 1;
+  font-size: 1.5rem;
 }
-.btn-close:hover { color: var(--color-danger); }
 
 /* Report Sheet */
 .report-sheet {
