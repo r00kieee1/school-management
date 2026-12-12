@@ -25,7 +25,7 @@
         <tbody>
           <tr v-for="(result, index) in results" :key="index">
             <td>
-              <select v-model="result.subject">
+              <select v-model="result.subject" @change="handleSubjectChange(index)">
                 <option disabled value="">Select a subject</option>
                 <option
                   v-for="subject in subjects"
@@ -42,7 +42,7 @@
                 type="number" 
                 v-model.number="result.testMark" 
                 @input="handleTestInput(index)" 
-                placeholder="Test Mark" 
+                :placeholder="result.subject ? ABSENT_LABEL : 'Test Mark'" 
                 :disabled="!result.subject" 
               />
             </td>
@@ -51,7 +51,7 @@
                 type="number" 
                 v-model.number="result.examMark" 
                 @input="handleExamInput(index)" 
-                placeholder="Exam Mark" 
+                :placeholder="result.subject ? ABSENT_LABEL : 'Exam Mark'" 
                 :disabled="!result.subject" 
               />
             </td>
@@ -105,13 +105,14 @@ import { periodLabel, summarizeSession, type SessionSummary } from '../utils/ter
 import { showToast } from '../utils/toast';
 import { getSubjectsForSection } from '../utils/subjects';
 import { exportStudentCSV } from '../utils/export';
+import { ABSENT_LABEL } from '../utils/grading';
 import { useGrading, type SubjectResult } from '../composables/useGrading';
 import GradeBadge from './ui/GradeBadge.vue';
 import StudentProfileCard, { type StudentProfile } from './ui/StudentProfileCard.vue';
 import ReportCard from './ui/ReportCard.vue';
 
 const route = useRoute();
-const { validateTestMark, validateExamMark } = useGrading();
+const { validateTestMark, validateExamMark, calculateTotalAndGrade } = useGrading();
 const { period, ready } = usePeriod();
 
 const sectionName = computed<string>(() => (route.params.sectionName as string) || '');
@@ -161,6 +162,11 @@ function handleExamInput(index: number): void {
   validateExamMark(results.value, index);
 }
 
+// A subject with nothing typed yet is absent for both, so it grades at once.
+function handleSubjectChange(index: number): void {
+  calculateTotalAndGrade(results.value, index);
+}
+
 function addRow(): void {
   if (results.value.length < 10) {
     results.value.push({ subject: '', testMark: null, examMark: null, total: 0, grade: '', gradeColor: '' });
@@ -180,13 +186,15 @@ function isSubjectSelected(subject: string, currentIndex: number): boolean {
 }
 
 async function saveScores(): Promise<void> {
-  const invalidEntry = results.value.some(
-    r => !r.subject || r.testMark === null || r.examMark === null
-  );
-  if (invalidEntry) {
-    showToast('Please enter correct data for all fields before saving.', 'error');
+  // A blank mark is allowed: it records that the student was absent.
+  if (results.value.some(r => !r.subject)) {
+    showToast('Please pick a subject for every row before saving.', 'error');
     return;
   }
+  results.value.forEach((_, index) => {
+    validateTestMark(results.value, index);
+    validateExamMark(results.value, index);
+  });
 
   if (student.value && studentId.value) {
     try {

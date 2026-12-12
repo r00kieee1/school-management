@@ -41,6 +41,20 @@ describe('generateStudentCSVString', () => {
     expect(csv).not.toContain('"Term"');
   });
 
+  it('writes Absent for a blank mark and keeps a 0 as 0', () => {
+    const csv = generateStudentCSVString({ fullName: 'John Doe' }, [
+      { subject: 'Mathematics', testMark: 36, examMark: null, total: 36, grade: 'F' },
+      { subject: 'English Language', testMark: null, examMark: null, total: 0, grade: 'F' },
+      { subject: 'Basic Science', testMark: 0, examMark: 50, total: 50, grade: 'C' },
+    ]);
+    expect(csv).toContain('"Mathematics","36","Absent","36","F"');
+    expect(csv).toContain('"English Language","Absent","Absent","0","F"');
+    expect(csv).toContain('"Basic Science","0","50","50","C"');
+    expect(csv).toContain('"Total Subjects","3"');
+    expect(csv).toContain('"Cumulative Total","86"');
+    expect(csv).toContain('"Average Score","28.67"');
+  });
+
   it('handles empty results and missing student gracefully', () => {
     const csv = generateStudentCSVString(null, []);
     expect(csv).toContain('"Student Name",""');

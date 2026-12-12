@@ -18,9 +18,23 @@ export interface RankedStudent {
   [key: string]: any;
 }
 
-export function clampMark(mark: number | null | undefined, max: number): number | null | undefined {
-  if (mark === null || mark === undefined || Number.isNaN(mark)) return mark;
-  return Math.max(0, Math.min(mark, max));
+// What a blank mark reads as: the student did not sit that test or exam.
+// A mark of 0 means the student sat it and scored nothing.
+export const ABSENT_LABEL = 'Absent';
+
+export function isAbsent(mark: unknown): boolean {
+  return typeof mark !== 'number' || Number.isNaN(mark);
+}
+
+// Keeps a mark between 0 and `max`. Anything that is not a number, such as a
+// field that was cleared, is a blank mark and comes back as null.
+export function clampMark(mark: unknown, max: number): number | null {
+  if (isAbsent(mark)) return null;
+  return Math.max(0, Math.min(mark as number, max));
+}
+
+export function markLabel(mark: unknown): string {
+  return isAbsent(mark) ? ABSENT_LABEL : String(mark);
 }
 
 export function gradeFor(total: number): { grade: string; gradeColor: string } {
@@ -33,8 +47,9 @@ export function gradeFor(total: number): { grade: string; gradeColor: string } {
   return { grade: 'A+', gradeColor: 'purple' };
 }
 
-export function totalFor(testMark?: number | null, examMark?: number | null): number {
-  return (testMark || 0) + (examMark || 0);
+// The total is what was sat, out of 100: an absent mark adds nothing.
+export function totalFor(testMark?: unknown, examMark?: unknown): number {
+  return (isAbsent(testMark) ? 0 : (testMark as number)) + (isAbsent(examMark) ? 0 : (examMark as number));
 }
 
 // Returns a new array of { id, totalScore, position } sorted by descending

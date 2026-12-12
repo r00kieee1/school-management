@@ -1,4 +1,5 @@
 import { termLabel, type Period } from './terms';
+import { markLabel, totalFor } from './grading';
 
 export interface ExportStudent {
   fullName?: string;
@@ -50,9 +51,9 @@ export function generateStudentCSVString(
 
   for (const row of results) {
     if (!row.subject) continue;
-    const test = row.testMark !== null && row.testMark !== undefined ? row.testMark : 0;
-    const exam = row.examMark !== null && row.examMark !== undefined ? row.examMark : 0;
-    const total = row.total !== null && row.total !== undefined ? row.total : (test + exam);
+    const test = markLabel(row.testMark);
+    const exam = markLabel(row.examMark);
+    const total = row.total !== null && row.total !== undefined ? row.total : totalFor(row.testMark, row.examMark);
     const grade = row.grade || '—';
 
     lines.push(`"${row.subject.replace(/"/g, '""')}","${test}","${exam}","${total}","${grade}"`);
