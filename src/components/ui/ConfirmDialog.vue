@@ -11,6 +11,7 @@
 
       <div class="confirm-buttons">
         <button type="button" class="btn-cancel" @click="cancel">{{ cancelText }}</button>
+        <button v-if="altText" type="button" class="btn-alt" @click="emit('alt')">{{ altText }}</button>
         <button
           type="button"
           :class="type === 'danger' ? 'btn-danger' : 'btn-confirm'"
@@ -32,6 +33,8 @@ withDefaults(defineProps<{
   message?: string;
   confirmText?: string;
   cancelText?: string;
+  // A third choice, shown between cancel and confirm when given.
+  altText?: string;
   type?: 'danger' | 'info';
 }>(), {
   visible: false,
@@ -39,12 +42,14 @@ withDefaults(defineProps<{
   message: 'Are you sure you want to proceed?',
   confirmText: 'Confirm',
   cancelText: 'Cancel',
+  altText: '',
   type: 'danger'
 });
 
 const emit = defineEmits<{
   (e: 'confirm'): void;
   (e: 'cancel'): void;
+  (e: 'alt'): void;
 }>();
 
 function confirm(): void {
@@ -143,6 +148,23 @@ function cancel(): void {
 }
 .btn-cancel:hover {
   background: var(--color-border);
+}
+
+.btn-alt {
+  flex: 1;
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-surface);
+  color: var(--color-danger);
+  font-family: var(--font-body);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: background var(--transition-fast);
+}
+.btn-alt:hover {
+  background: var(--color-danger-bg);
 }
 
 .btn-danger {

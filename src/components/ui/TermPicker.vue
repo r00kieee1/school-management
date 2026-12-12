@@ -36,7 +36,7 @@ const sessions = computed<string[]>(() => {
 
 async function change(next: Period): Promise<void> {
   try {
-    await setPeriod(next);
+    if (!(await setPeriod(next))) return;
     showToast(`Now working in ${periodLabel(next)}`, 'info');
   } catch (err) {
     console.error('Failed to change the term:', err);
@@ -44,12 +44,21 @@ async function change(next: Period): Promise<void> {
   }
 }
 
+// The select goes back to the period in use straight away; it moves to the
+// new one only once the change has gone through, which a page with unsaved
+// work may refuse.
 function onSession(event: Event): void {
-  change({ session: (event.target as HTMLSelectElement).value, term: period.value.term });
+  const select = event.target as HTMLSelectElement;
+  const session = select.value;
+  select.value = period.value.session;
+  change({ session, term: period.value.term });
 }
 
 function onTerm(event: Event): void {
-  change({ session: period.value.session, term: Number((event.target as HTMLSelectElement).value) as Term });
+  const select = event.target as HTMLSelectElement;
+  const term = Number(select.value) as Term;
+  select.value = String(period.value.term);
+  change({ session: period.value.session, term });
 }
 </script>
 
