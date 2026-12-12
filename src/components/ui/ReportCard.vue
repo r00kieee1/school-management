@@ -259,7 +259,7 @@ function printReport(): void {
 .report-sheet {
   padding: 40px;
   color: #1F2937;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-body);
   background: #FFFFFF;
 }
 
