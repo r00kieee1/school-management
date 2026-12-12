@@ -23,6 +23,10 @@ export interface Student {
   passport?: string | null;
 }
 
+// A student together with their class position for the term in use, as the
+// pages show them.
+export type StudentWithPosition = Student & { position?: number };
+
 // One subject's marks in a term. A blank mark (null) means absent.
 export interface SubjectScore {
   subject?: string;
@@ -54,4 +58,6 @@ export interface SchoolSettings {
   currentSession?: string;
   currentTerm?: Term;
   subjectLimits?: SubjectLimits;
+  // When the last export of all the data was made (ISO date and time).
+  lastExportedAt?: string;
 }

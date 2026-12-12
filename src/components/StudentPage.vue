@@ -242,7 +242,7 @@ async function getStudentDetails(): Promise<void> {
   results.value = [];
   if (!studentId.value) return;
 
-  const found = await (db as any).students.get(studentId.value);
+  const found = await db.students.get(studentId.value);
   if (found) {
     // Opened under a class the student is not in: go to the student's own
     // address, so scores are never read or saved against the wrong class.

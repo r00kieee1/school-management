@@ -261,39 +261,26 @@ import { usePeriod } from '../composables/usePeriod';
 import { showToast } from '../utils/toast';
 import { compressImage } from '../utils/imageUtils';
 import ConfirmDialog from './ui/ConfirmDialog.vue';
+import type { StudentWithPosition } from '../data/types';
 
-interface StudentData {
-  id?: number;
-  fullName: string;
-  gender: string;
-  dob: string;
-  mName: string;
-  fName: string;
-  gName: string;
-  gNumber: string;
-  allergies: string;
-  bloodGroup: string;
-  passport: string | null;
-  position?: number;
-  section?: string;
-  class?: string;
-  subjects?: any[];
-}
+// The student form: a student without the section and class, which come from
+// the page the form is on.
+type StudentForm = Omit<StudentWithPosition, 'section' | 'class'>;
 
 const route = useRoute();
 const router = useRouter();
 
 const sectionName = ref<string>((route.params.sectionName as string) || '');
 const className = ref<string>((route.params.className as string) || '');
-const students = ref<StudentData[]>([]);
+const students = ref<StudentWithPosition[]>([]);
 const { period, ready } = usePeriod();
 
-const emptyStudent = (): StudentData => ({
+const emptyStudent = (): StudentForm => ({
   fullName: "", gender: "", dob: "", mName: "", fName: "",
   gName: "", gNumber: "", allergies: "", bloodGroup: "", passport: null,
 });
 
-const newStudent = reactive<StudentData>(emptyStudent());
+const newStudent = reactive<StudentForm>(emptyStudent());
 const passportError = ref<string>("");
 const passportPreview = ref<string | null>(null);
 const showForm = ref<boolean>(false);
@@ -308,7 +295,7 @@ const showDeleteConfirm = ref<boolean>(false);
 const studentToDeleteId = ref<number | null>(null);
 const deleteConfirmMessage = ref<string>("");
 
-const filteredStudents = computed<StudentData[]>(() => {
+const filteredStudents = computed<StudentWithPosition[]>(() => {
   let result = [...students.value];
 
   // Filter by search query
@@ -361,7 +348,7 @@ function getInitials(name?: string): string {
 async function getStudents(): Promise<void> {
   try {
     const cls = { section: sectionName.value, class: className.value };
-    const list: StudentData[] = await (db as any).students.where(cls).toArray();
+    const list = await db.students.where(cls).toArray();
     await ready;
     // Positions belong to the term in use, not to the student record.
     const positions = await classPositions(cls, period.value);
@@ -388,7 +375,7 @@ async function saveStudent(): Promise<void> {
 
   const passportBase64 = typeof newStudent.passport === 'string' ? newStudent.passport : "";
   const isEditing = Boolean(editingStudentId.value);
-  const studentData: StudentData = {
+  const studentData: StudentWithPosition = {
     ...newStudent,
     passport: passportBase64,
     section: sectionName.value,
@@ -398,9 +385,9 @@ async function saveStudent(): Promise<void> {
 
   try {
     if (isEditing && editingStudentId.value) {
-      await (db as any).students.update(editingStudentId.value, studentData);
+      await db.students.update(editingStudentId.value, studentData);
     } else {
-      await (db as any).students.add(studentData);
+      await db.students.add(studentData);
     }
     resetForm();
     await getStudents();
@@ -450,7 +437,7 @@ async function handleConfirmDelete(): Promise<void> {
   studentToDeleteId.value = null;
   if (!id) return;
   try {
-    await (db as any).students.delete(id);
+    await db.students.delete(id);
     await deleteStudentResults(id);
     await getStudents();
     showToast('Student deleted successfully', 'info');
@@ -465,7 +452,7 @@ function goToStudent(studentId?: number): void {
   router.push(`/student/${sectionName.value}/${className.value}/${studentId}`);
 }
 
-function viewProperties(student: StudentData): void {
+function viewProperties(student: StudentWithPosition): void {
   editingStudentId.value = student.id ?? null;
   Object.assign(newStudent, student);
   passportPreview.value = student.passport || null;

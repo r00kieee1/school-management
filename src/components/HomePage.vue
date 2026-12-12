@@ -90,10 +90,10 @@ onMounted(async () => {
 
 async function fetchStats(): Promise<void> {
   try {
-    totalStudents.value = await (db as any).students.count();
+    totalStudents.value = await db.students.count();
 
     for (const section of sections) {
-      const count = await (db as any).students.where('section').equals(section.name).count();
+      const count = await db.students.where('section').equals(section.name).count();
       sectionStudentCounts[section.name] = count;
     }
   } catch (err) {

@@ -181,7 +181,7 @@ const averageScore = computed<string>(() => {
 
 onMounted(async () => {
   try {
-    const settings = await (db as any).schoolSettings.toArray();
+    const settings = await db.schoolSettings.toArray();
     if (settings.length > 0) {
       schoolSettings.value = settings[0];
     }

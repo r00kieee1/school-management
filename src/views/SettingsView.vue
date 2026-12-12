@@ -264,7 +264,7 @@ async function reloadAfterImport(): Promise<void> {
 
 async function loadSettings(): Promise<void> {
   try {
-    const list = await (db as any).schoolSettings.toArray();
+    const list = await db.schoolSettings.toArray();
     const setting = list[0];
     settingsId.value = setting?.id ?? null;
     form.name = setting?.name || '';
@@ -278,12 +278,12 @@ async function saveSettings(): Promise<void> {
   saving.value = true;
   try {
     if (settingsId.value) {
-      await (db as any).schoolSettings.update(settingsId.value, {
+      await db.schoolSettings.update(settingsId.value, {
         name: form.name,
         logoUrl: form.logoUrl
       });
     } else {
-      const newId = await (db as any).schoolSettings.add({
+      const newId = await db.schoolSettings.add({
         name: form.name,
         logoUrl: form.logoUrl
       });
