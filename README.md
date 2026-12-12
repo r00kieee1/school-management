@@ -27,6 +27,10 @@ npm run dev
 | `npm run test` | Run the unit tests |
 | `npm run lint` | Lint the source |
 
+## Working on it
+
+The rules for changing this repository, including how a change is tested before it counts as done, are in [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Built with
 
 Vue 3, TypeScript, Vite, Vue Router, Dexie and Vitest.
