@@ -3,6 +3,7 @@
 
 import db from '../db';
 import { rankStudents } from '../utils/grading';
+import { hadLeftBy } from '../utils/studentStatus';
 import type { Period } from '../utils/terms';
 import type { TermResultRow } from './types';
 
@@ -60,10 +61,20 @@ export async function getClassResults(cls: ClassRef, period: Period): Promise<Te
 }
 
 // Works out and stores each student's position in a class for one term.
+// A student who had graduated or left by that term is not ranked and holds no
+// position in it; in the terms before they went, they are ranked as ever.
 export async function rankClass(cls: ClassRef, period: Period): Promise<void> {
   const rows = await getClassResults(cls, period);
-  const ranked = rankStudents(rows);
-  await Promise.all(ranked.map(r => results().update(r.id, { position: r.position })));
+  const students = await db.students.bulkGet(rows.map(row => row.studentId));
+  const gone = rows.filter((_, index) => {
+    const student = students[index];
+    return student !== undefined && hadLeftBy(student, period);
+  });
+  const ranked = rankStudents(rows.filter(row => !gone.includes(row)));
+  await Promise.all([
+    ...ranked.map(r => results().update(r.id, { position: r.position })),
+    ...gone.map(row => results().update(row.id, { position: undefined })),
+  ]);
 }
 
 // Each student's position in a class for one term, keyed by student id.

@@ -1,0 +1,88 @@
+import 'fake-indexeddb/auto';
+import { describe, it, expect, beforeEach } from 'vitest';
+import db from '../db';
+import { saveTermResult, rankClass, classPositions, getClassResults } from './results';
+
+const cls = { section: 'Primary', class: 'Primary 1' };
+const first = { session: '2026/2027', term: 1 };
+const second = { session: '2026/2027', term: 2 };
+
+const score = total => [{ subject: 'Mathematics', testMark: 0, examMark: 0, total, grade: '' }];
+
+async function addStudent(fullName, extra = {}) {
+  return db.students.add({ fullName, ...cls, ...extra });
+}
+
+const positionsOf = async period => Object.fromEntries(await classPositions(cls, period));
+
+beforeEach(async () => {
+  await db.students.clear();
+  await db.results.clear();
+});
+
+describe('ranking a class', () => {
+  it('ranks the students of the class for the term', async () => {
+    const a = await addStudent('A');
+    const b = await addStudent('B');
+    await saveTermResult({ id: a, ...cls }, first, score(60));
+    await saveTermResult({ id: b, ...cls }, first, score(90));
+
+    expect(await positionsOf(first)).toEqual({ [a]: 2, [b]: 1 });
+  });
+
+  it('leaves a student who has left out of the ranking, and takes their position away', async () => {
+    const a = await addStudent('A');
+    const b = await addStudent('B');
+    const c = await addStudent('C');
+    await saveTermResult({ id: a, ...cls }, first, score(60));
+    await saveTermResult({ id: b, ...cls }, first, score(90));
+    await saveTermResult({ id: c, ...cls }, first, score(75));
+    expect(await positionsOf(first)).toEqual({ [a]: 3, [b]: 1, [c]: 2 });
+
+    await db.students.update(b, { status: 'left', leftSession: '2026/2027', leftTerm: 1 });
+    await rankClass(cls, first);
+
+    expect(await positionsOf(first)).toEqual({ [a]: 2, [c]: 1 });
+    const rows = await getClassResults(cls, first);
+    expect(rows.find(row => row.studentId === b)).not.toHaveProperty('position');
+    expect(rows.find(row => row.studentId === b).subjects).toEqual(score(90));
+  });
+
+  it('keeps a leaver ranked in the terms before they left', async () => {
+    const a = await addStudent('A');
+    const b = await addStudent('B');
+    for (const period of [first, second]) {
+      await saveTermResult({ id: a, ...cls }, period, score(60));
+      await saveTermResult({ id: b, ...cls }, period, score(90));
+    }
+
+    await db.students.update(b, { status: 'left', leftSession: '2026/2027', leftTerm: 2 });
+    await rankClass(cls, first);
+    await rankClass(cls, second);
+
+    expect(await positionsOf(first)).toEqual({ [a]: 2, [b]: 1 });
+    expect(await positionsOf(second)).toEqual({ [a]: 1 });
+  });
+
+  it('leaves a graduate out in the same way', async () => {
+    const a = await addStudent('A');
+    const b = await addStudent('B', { status: 'graduated', leftSession: '2026/2027', leftTerm: 1 });
+    await db.results.add({ studentId: b, ...cls, ...first, subjects: score(90), position: 1 });
+    await saveTermResult({ id: a, ...cls }, first, score(60));
+
+    expect(await positionsOf(first)).toEqual({ [a]: 1 });
+  });
+
+  it('ranks them again once they are active again', async () => {
+    const a = await addStudent('A');
+    const b = await addStudent('B', { status: 'left', leftSession: '2026/2027', leftTerm: 1 });
+    await saveTermResult({ id: a, ...cls }, first, score(60));
+    await db.results.add({ studentId: b, ...cls, ...first, subjects: score(90) });
+
+    await db.students.update(b, { status: 'active', leftSession: undefined, leftTerm: undefined });
+    await rankClass(cls, first);
+
+    expect(await positionsOf(first)).toEqual({ [a]: 2, [b]: 1 });
+    expect(await db.students.get(b)).not.toHaveProperty('leftSession');
+  });
+});
