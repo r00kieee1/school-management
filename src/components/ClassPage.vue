@@ -330,7 +330,7 @@ const filteredStudents = computed<StudentData[]>(() => {
     } else if (sortBy.value === 'name-desc') {
       return (b.fullName || '').localeCompare(a.fullName || '');
     } else if (sortBy.value === 'rank-asc') {
-      return (a.position || 9999) - (b.position || 9999);
+      return (a.position || 9999) - (b.position || 9999) || (a.fullName || '').localeCompare(b.fullName || '');
     } else if (sortBy.value === 'gender') {
       return (a.gender || '').localeCompare(b.gender || '');
     }

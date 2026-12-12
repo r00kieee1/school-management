@@ -53,7 +53,8 @@ export function totalFor(testMark?: unknown, examMark?: unknown): number {
 }
 
 // Returns a new array of { id, totalScore, position } sorted by descending
-// totalScore. Students missing a subjects array score 0.
+// totalScore. Students missing a subjects array score 0. Students with the
+// same total share a position and the next one skips: 90, 90, 70 gives 1, 1, 3.
 export function rankStudents(students: StudentScoreInput[]): RankedStudent[] {
   const scored = students.map(s => ({
     id: s.id,
@@ -62,5 +63,9 @@ export function rankStudents(students: StudentScoreInput[]): RankedStudent[] {
       : 0,
   }));
   scored.sort((a, b) => b.totalScore - a.totalScore);
-  return scored.map((s, index) => ({ ...s, position: index + 1 }));
+  let position = 0;
+  return scored.map((s, index) => {
+    if (index === 0 || s.totalScore !== scored[index - 1].totalScore) position = index + 1;
+    return { ...s, position };
+  });
 }

@@ -295,6 +295,21 @@ describe('saving scores', () => {
     expect(positions).toEqual([[amina, 1], [bola, 2], [chidi, 3]]);
   });
 
+  it('shares a position with a student on the same total and skips the next', async () => {
+    const bola = await addStudent('Bola Ade');
+    const chidi = await addStudent('Chidi Okafor');
+    await saveTermResult({ id: bola, ...cls }, firstTerm, [{ subject: 'Mathematics', total: 70 }]);
+    await saveTermResult({ id: chidi, ...cls }, firstTerm, [{ subject: 'Mathematics', total: 40 }]);
+
+    wrapper = await mountPage(amina);
+    await enter(wrapper, 0, 'Mathematics', 30, 40);
+    await button(wrapper, 'Save Scores').trigger('click');
+    await settle(() => expect(wrapper.find('.position-badge').text()).toContain('Rank #1'));
+
+    const positions = (await db.results.toArray()).map(r => [r.studentId, r.position]).sort();
+    expect(positions).toEqual([[amina, 1], [bola, 1], [chidi, 3]]);
+  });
+
   it('keeps each term\'s scores apart', async () => {
     wrapper = await mountPage(amina);
     await enter(wrapper, 0, 'Mathematics', 35, 50);

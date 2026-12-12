@@ -106,15 +106,25 @@ describe('rankStudents', () => {
     expect(ranked.find(s => s.id === 3).totalScore).toBe(0);
   });
 
-  it('handles ties with stable-ish ordering and still numbers every student', () => {
+  it('gives students with the same total the same position and skips the next', () => {
     const students = [
-      { id: 1, subjects: [{ total: 50 }] },
-      { id: 2, subjects: [{ total: 50 }] },
-      { id: 3, subjects: [{ total: 25 }] },
+      { id: 1, subjects: [{ total: 90 }] },
+      { id: 2, subjects: [{ total: 70 }] },
+      { id: 3, subjects: [{ total: 50 }, { total: 40 }] },
     ];
-    const ranked = rankStudents(students);
-    expect(ranked.map(s => s.position)).toEqual([1, 2, 3]);
-    expect(ranked[2]).toEqual({ id: 3, totalScore: 25, position: 3 });
+    const positions = Object.fromEntries(rankStudents(students).map(s => [s.id, s.position]));
+    expect(positions).toEqual({ 1: 1, 3: 1, 2: 3 });
+  });
+
+  it('shares a position among more than two, and lower down the class', () => {
+    const totals = [80, 60, 60, 60, 40, 40, 10];
+    const students = totals.map((total, i) => ({ id: i + 1, subjects: [{ total }] }));
+    expect(rankStudents(students).map(s => s.position)).toEqual([1, 2, 2, 2, 5, 5, 7]);
+  });
+
+  it('puts everyone first when all totals are equal', () => {
+    const students = [{ id: 1, subjects: [{ total: 0 }] }, { id: 2 }, { id: 3, subjects: [] }];
+    expect(rankStudents(students).map(s => s.position)).toEqual([1, 1, 1]);
   });
 
   it('counts a subject the student was absent for as 0, not left out', () => {
