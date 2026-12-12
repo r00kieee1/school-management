@@ -72,6 +72,8 @@ Example: `fix(ranking): give students with the same total the same class positio
 ## Branches and pull requests
 
 - **One issue, one branch, one pull request.** Branch from `master`, named `type/short-name`, for example `fix/tied-positions`.
+- **Small: about 7 to 10 files at most,** tests included. Atomic commits do not make a large pull request acceptable.
+- **A bigger issue is split before it is written,** into a sequence of small pull requests that each pass tests, lint and build on their own. Order them so nothing changes for users until the last one. Each says which issue it is part of, and only the last says `Closes #N`.
 - **Every pushed branch gets a pull request, straight away.** Pushing without opening one is not finished.
 - **Base:** `master`.
 - **Title:** the same as the commit message.
