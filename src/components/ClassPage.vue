@@ -282,6 +282,7 @@
 import { ref, reactive, computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import db from "../db";
+import { getClassStudents } from "../data/students";
 import { classPositions, deleteStudentResults } from '../data/results';
 import { usePeriod } from '../composables/usePeriod';
 import { showToast } from '../utils/toast';
@@ -377,7 +378,7 @@ function getInitials(name?: string): string {
 async function getStudents(): Promise<void> {
   try {
     const cls = { section: sectionName.value, class: className.value };
-    const list = await db.students.where(cls).toArray();
+    const list = await getClassStudents(cls);
     await ready;
     // Positions belong to the term in use, not to the student record.
     const positions = await classPositions(cls, period.value);

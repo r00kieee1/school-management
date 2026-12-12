@@ -78,6 +78,18 @@ describe('getClassReportCards', () => {
     expect(withoutScores).toEqual([]);
   });
 
+  it('gives a card to a student who has since left or moved, under this class', async () => {
+    const moved = await addStudent('Moved Up', [score('Mathematics', 36, 50)]);
+    const gone = await addStudent('Left School', [score('Mathematics', 30, 50)]);
+    await db.students.update(moved, { class: 'Primary 2' });
+    await db.students.update(gone, { status: 'left', leftSession: '2026/2027', leftTerm: 2 });
+
+    const { cards, withoutScores } = await getClassReportCards(cls, first);
+
+    expect(cards.map(c => [c.student.fullName, c.student.class])).toEqual([['Left School', 'Primary 1'], ['Moved Up', 'Primary 1']]);
+    expect(withoutScores).toEqual([]);
+  });
+
   it("carries the school's name and logo, and blanks when none are set", async () => {
     expect((await getClassReportCards(cls, first)).school).toEqual({ name: '', logoUrl: '' });
 

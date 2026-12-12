@@ -2,7 +2,9 @@
 // students: one who graduated or left keeps their record but is in neither.
 
 import db from '../db';
+import { getClassResults } from './results';
 import { isActive } from '../utils/studentStatus';
+import type { Period } from '../utils/terms';
 import type { Student } from './types';
 
 interface ClassRef {
@@ -14,6 +16,18 @@ interface ClassRef {
 export async function getClassStudents(cls: ClassRef): Promise<Student[]> {
   const students = await db.students.where({ section: cls.section, class: cls.class }).toArray();
   return students.filter(isActive);
+}
+
+// Who belongs on a class's broadsheet and report cards for one term: every
+// student with results saved in that class for that term, wherever they are
+// now, and the class's active students, who may have nothing saved yet. So a
+// student who has since left or moved up still shows where their results were
+// earned.
+export async function getClassMembers(cls: ClassRef, period: Period): Promise<Student[]> {
+  const [current, rows] = await Promise.all([getClassStudents(cls), getClassResults(cls, period)]);
+  const known = new Set(current.map(student => student.id));
+  const others = await db.students.bulkGet(rows.map(row => row.studentId).filter(id => !known.has(id)));
+  return [...current, ...others.filter((student): student is Student => student !== undefined)];
 }
 
 export interface StudentCounts {

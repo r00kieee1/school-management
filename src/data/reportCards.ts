@@ -3,6 +3,7 @@
 
 import db from '../db';
 import { getClassResults, getSessionResults } from './results';
+import { getClassMembers } from './students';
 import { summarizeSession, type Period, type SessionSummary } from '../utils/terms';
 import type { StudentWithPosition, SubjectScore } from './types';
 
@@ -29,7 +30,7 @@ export interface ClassReportCards {
 
 export async function getClassReportCards(cls: ClassRef, period: Period): Promise<ClassReportCards> {
   const [students, results, settings] = await Promise.all([
-    db.students.where({ section: cls.section, class: cls.class }).toArray(),
+    getClassMembers(cls, period),
     getClassResults(cls, period),
     db.schoolSettings.toArray(),
   ]);
@@ -46,7 +47,8 @@ export async function getClassReportCards(cls: ClassRef, period: Period): Promis
       continue;
     }
     cards.push({
-      student: { ...student, position: row.position },
+      // The card is for this class, even if the student has since moved on.
+      student: { ...student, section: cls.section, class: cls.class, position: row.position },
       results: scored,
       session: summarizeSession(await getSessionResults(row.studentId, period.session)),
     });
