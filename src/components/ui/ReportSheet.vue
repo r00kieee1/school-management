@@ -336,6 +336,69 @@ const averageScore = computed<string>(() => {
   margin-bottom: 8px;
 }
 
+/* On a phone screen the sheet narrows to fit: less padding, columns as wide
+   as what is in them, and the student's details in one column. Screen only,
+   so printing from a phone still gives the A4 sheet. */
+@media screen and (max-width: 640px) {
+  .report-sheet {
+    padding: var(--space-4);
+  }
+
+  .school-name {
+    font-size: 1.25rem;
+  }
+
+  .report-subtitle {
+    font-size: 0.75rem;
+  }
+
+  .student-meta-grid {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .report-table {
+    font-size: 0.8rem;
+  }
+
+  .report-table th,
+  .report-table td {
+    padding: 6px 4px;
+    /* The headings carry fixed desktop widths. */
+    width: auto !important;
+  }
+
+  .report-table th {
+    font-size: 0.65rem;
+    letter-spacing: 0;
+  }
+
+  .summary-box {
+    padding: var(--space-3) var(--space-2);
+    gap: var(--space-2);
+    text-align: center;
+  }
+
+  .summary-label {
+    font-size: 0.65rem;
+  }
+
+  .summary-val {
+    font-size: 1.1rem;
+  }
+
+  .signatures-row {
+    padding: 0;
+    gap: var(--space-4);
+  }
+
+  .sig-block {
+    width: auto;
+    flex: 1;
+    text-align: center;
+  }
+}
+
 /* On paper the sheet is drawn tighter, so a student's report card fits one
    A4 page even with every subject and a full session summary. */
 @media print {

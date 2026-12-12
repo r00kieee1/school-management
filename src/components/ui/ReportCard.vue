@@ -110,6 +110,13 @@ function printReport(): void {
   font-size: 1.5rem;
 }
 
+/* On a phone the window uses nearly the whole screen. */
+@media screen and (max-width: 640px) {
+  .report-card-modal-overlay {
+    padding: var(--space-2);
+  }
+}
+
 /* Print Styles */
 @media print {
   .no-print {
