@@ -1,16 +1,25 @@
 <template>
   <div v-if="visible" class="confirm-overlay" @click.self="cancel">
-    <div class="confirm-modal" role="dialog" aria-modal="true" :aria-labelledby="titleId">
+    <div
+      ref="dialog"
+      class="confirm-modal"
+      role="alertdialog"
+      aria-modal="true"
+      :aria-labelledby="titleId"
+      :aria-describedby="messageId"
+      tabindex="-1"
+      @keydown="onKeydown"
+    >
       <div class="confirm-icon-wrapper" :class="`icon-${type}`">
         <span v-if="type === 'danger'" aria-hidden="true">⚠️</span>
         <span v-else aria-hidden="true">❓</span>
       </div>
 
       <h3 :id="titleId" class="confirm-title">{{ title }}</h3>
-      <p class="confirm-message">{{ message }}</p>
+      <p :id="messageId" class="confirm-message">{{ message }}</p>
 
       <div class="confirm-buttons">
-        <button type="button" class="btn btn-secondary btn-block btn-cancel" @click="cancel">{{ cancelText }}</button>
+        <button type="button" class="btn btn-secondary btn-block btn-cancel" data-autofocus @click="cancel">{{ cancelText }}</button>
         <button v-if="altText" type="button" class="btn btn-danger-quiet btn-block btn-alt" @click="emit('alt')">{{ altText }}</button>
         <button
           type="button"
@@ -26,9 +35,15 @@
 </template>
 
 <script setup lang="ts">
-const titleId = 'confirm-dialog-title';
+import { ref, useId } from 'vue';
+import { useDialog } from '../../composables/useDialog';
 
-withDefaults(defineProps<{
+// Unique per dialog, so two on one page do not share an id.
+const id = useId();
+const titleId = `confirm-title-${id}`;
+const messageId = `confirm-message-${id}`;
+
+const props = withDefaults(defineProps<{
   visible?: boolean;
   title?: string;
   message?: string;
@@ -52,6 +67,10 @@ const emit = defineEmits<{
   (e: 'cancel'): void;
   (e: 'alt'): void;
 }>();
+
+// Focus starts on the safe choice, and Escape takes it.
+const dialog = ref<HTMLElement | null>(null);
+const { onKeydown } = useDialog(dialog, { open: () => props.visible, close: () => cancel() });
 
 function confirm(): void {
   emit('confirm');

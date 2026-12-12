@@ -113,6 +113,7 @@
 }
 .control-select:focus {
   border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-light);
 }
 
 .view-toggle {
@@ -171,12 +172,20 @@
   background: var(--color-surface-alt);
 }
 
+/* A button, so the keyboard can reach it; it looks like the row it is. */
 .student-item-main {
   display: flex;
   align-items: center;
   gap: var(--space-4);
   flex: 1;
   cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  border-radius: var(--radius-md);
 }
 
 .student-thumb {
@@ -328,6 +337,17 @@
   line-height: 1.3;
 }
 
+/* The name is the button that opens the student from the keyboard. */
+.grid-card-open {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+}
+
 .grid-tags {
   display: flex;
   gap: var(--space-1);
@@ -424,7 +444,8 @@
   flex: 1;
 }
 
-.form-container label {
+.form-container label,
+.form-container .group-label {
   margin-bottom: var(--space-1);
   font-size: var(--font-size-sm);
   font-weight: 500;
@@ -512,15 +533,8 @@
   top: var(--space-3);
   right: var(--space-4);
   font-size: 1.5rem;
-  font-weight: 600;
-  color: var(--color-text-muted);
-  cursor: pointer;
   z-index: 10;
-  transition: color var(--transition-fast);
-  user-select: none;
-  line-height: 1;
 }
-.close-x:hover { color: var(--color-danger); }
 
 /* Validation */
 .field-error {

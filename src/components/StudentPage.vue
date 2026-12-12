@@ -28,7 +28,7 @@
         <tbody>
           <tr v-for="(result, index) in results" :key="index">
             <td>
-              <select v-model="result.subject" @change="handleSubjectChange(index)">
+              <select v-model="result.subject" :aria-label="`Subject, row ${index + 1}`" @change="handleSubjectChange(index)">
                 <option disabled value="">Select a subject</option>
                 <option
                   v-for="subject in subjects"
@@ -43,7 +43,8 @@
             <td>
               <input 
                 type="number" 
-                v-model.number="result.testMark" 
+                v-model.number="result.testMark"
+                :aria-label="`Test mark for ${result.subject || 'row ' + (index + 1)}`" 
                 @input="handleTestInput(index)" 
                 :placeholder="result.subject ? ABSENT_LABEL : 'Test Mark'" 
                 :disabled="!result.subject" 
@@ -52,7 +53,8 @@
             <td>
               <input 
                 type="number" 
-                v-model.number="result.examMark" 
+                v-model.number="result.examMark"
+                :aria-label="`Exam mark for ${result.subject || 'row ' + (index + 1)}`" 
                 @input="handleExamInput(index)" 
                 :placeholder="result.subject ? ABSENT_LABEL : 'Exam Mark'" 
                 :disabled="!result.subject" 
@@ -66,7 +68,7 @@
                 class="btn btn-ghost-danger btn-sm btn-icon btn-remove-row"
                 @click="removeRow(index)"
                 title="Remove subject row"
-                aria-label="Remove subject row"
+                :aria-label="`Remove ${result.subject || 'row ' + (index + 1)}`"
               >
                 ✕
               </button>
