@@ -1,5 +1,6 @@
 import { termLabel, type Period } from './terms';
 import { markLabel, totalFor } from './grading';
+import { cellLabel, rowSummaryLabels, type Broadsheet } from './broadsheet';
 
 export interface ExportStudent {
   fullName?: string;
@@ -71,6 +72,34 @@ export function generateStudentCSVString(
   return lines.join('\n');
 }
 
+// One line of a CSV file: every value quoted, with quotes inside doubled.
+function csvRow(values: Array<string | number>): string {
+  return values.map(value => `"${String(value).replace(/"/g, '""')}"`).join(',');
+}
+
+export interface BroadsheetClass {
+  section: string;
+  class: string;
+}
+
+// A class broadsheet as CSV: a short heading, then one line per student.
+export function generateBroadsheetCSVString(sheet: Broadsheet, cls: BroadsheetClass, period: Period): string {
+  const lines: string[] = [
+    csvRow(['School Management System - Class Broadsheet']),
+    csvRow(['Section', cls.section]),
+    csvRow(['Class', cls.class]),
+    csvRow(['Session', period.session]),
+    csvRow(['Term', termLabel(period.term)]),
+    '',
+    csvRow(['Student Name', ...sheet.subjects, 'Total', 'Average', 'Position']),
+  ];
+  for (const row of sheet.rows) {
+    const summary = rowSummaryLabels(row);
+    lines.push(csvRow([row.fullName, ...row.cells.map(cellLabel), summary.total, summary.average, summary.position]));
+  }
+  return lines.join('\n');
+}
+
 // Hands the browser a file to save, made from text.
 export function downloadFile(fileName: string, content: string, type: string): void {
   const blob = new Blob([content], { type });
@@ -87,6 +116,16 @@ export function downloadFile(fileName: string, content: string, type: string): v
 export function exportStudentCSV(student?: ExportStudent | null, results: ExportResult[] = [], period?: Period): void {
   const csvContent = generateStudentCSVString(student, results, period);
   const sanitizedName = (student?.fullName || 'student').replace(/[^a-z0-9]/gi, '_').toLowerCase();
-  const suffix = period ? `_${period.session.replace('/', '-')}_term_${period.term}` : '';
+  const suffix = period ? periodSuffix(period) : '';
   downloadFile(`${sanitizedName}${suffix}_report_card.csv`, csvContent, 'text/csv;charset=utf-8;');
+}
+
+// "2026/2027", term 1 -> "_2026-2027_term_1", for a file name.
+function periodSuffix(period: Period): string {
+  return `_${period.session.replace('/', '-')}_term_${period.term}`;
+}
+
+export function exportBroadsheetCSV(sheet: Broadsheet, cls: BroadsheetClass, period: Period): void {
+  const name = cls.class.replace(/[^a-z0-9]/gi, '_').toLowerCase();
+  downloadFile(`${name}${periodSuffix(period)}_broadsheet.csv`, generateBroadsheetCSVString(sheet, cls, period), 'text/csv;charset=utf-8;');
 }

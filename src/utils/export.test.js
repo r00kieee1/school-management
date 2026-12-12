@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { generateStudentCSVString } from './export';
+import { generateStudentCSVString, generateBroadsheetCSVString } from './export';
+import { buildBroadsheet } from './broadsheet';
 
 describe('generateStudentCSVString', () => {
   it('generates well-formatted CSV with student info and subject scores', () => {
@@ -59,5 +60,48 @@ describe('generateStudentCSVString', () => {
     const csv = generateStudentCSVString(null, []);
     expect(csv).toContain('"Student Name",""');
     expect(csv).toContain('"Cumulative Total","0"');
+  });
+});
+
+describe('generateBroadsheetCSVString', () => {
+  const cls = { section: 'Primary', class: 'Primary 1' };
+  const period = { session: '2026/2027', term: 1 };
+  const students = [
+    { id: 1, fullName: 'Amina Bello' },
+    { id: 2, fullName: 'Bola "BJ" Adewale' },
+    { id: 3, fullName: 'Chidi Okafor' },
+  ];
+  const sheet = buildBroadsheet(students, [
+    {
+      studentId: 1, term: 1, position: 1,
+      subjects: [
+        { subject: 'Mathematics', testMark: 36, examMark: 50, total: 86, grade: 'A' },
+        { subject: 'English Language', testMark: null, examMark: null, total: 0, grade: 'F' },
+      ],
+    },
+    { studentId: 2, term: 1, position: 2, subjects: [{ subject: 'Mathematics', testMark: 0, examMark: 40, total: 40, grade: 'E' }] },
+  ], ['Mathematics', 'English Language']);
+  const csv = generateBroadsheetCSVString(sheet, cls, period);
+
+  it('names the class, session and term', () => {
+    expect(csv).toContain('"Class","Primary 1"');
+    expect(csv).toContain('"Session","2026/2027"');
+    expect(csv).toContain('"Term","First Term"');
+  });
+
+  it('has a column for each subject, then total, average and position', () => {
+    expect(csv).toContain('"Student Name","Mathematics","English Language","Total","Average","Position"');
+  });
+
+  it('writes one line per student, with Absent for a subject that was not sat', () => {
+    expect(csv).toContain('"Amina Bello","86","Absent","86","43.00","1"');
+  });
+
+  it('marks a subject the student does not take, and doubles quotes in a name', () => {
+    expect(csv).toContain('"Bola ""BJ"" Adewale","40","—","40","40.00","2"');
+  });
+
+  it('keeps a student with no scores, without a total or position', () => {
+    expect(csv).toContain('"Chidi Okafor","—","—","—","—","—"');
   });
 });
