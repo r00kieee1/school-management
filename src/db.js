@@ -1,6 +1,7 @@
 import Dexie from 'dexie';
 import { sessionFor } from './utils/terms';
 import { legacyResultFor } from './data/legacy';
+import { rankStudents } from './utils/grading';
 
 const db = new Dexie('SchoolDatabase');
 
@@ -34,6 +35,23 @@ db.version(3).stores({
     delete student.position;
   });
   if (rows.length > 0) await tx.table('results').bulkAdd(rows);
+});
+
+// Version 4: students with the same total now share a class position, so the
+//            positions saved before are worked out again.
+db.version(4).stores({}).upgrade(async tx => {
+  const rows = await tx.table('results').toArray();
+  const classes = new Map();
+  for (const row of rows) {
+    const key = JSON.stringify([row.section, row.class, row.session, row.term]);
+    if (!classes.has(key)) classes.set(key, []);
+    classes.get(key).push(row);
+  }
+  for (const classRows of classes.values()) {
+    for (const ranked of rankStudents(classRows)) {
+      await tx.table('results').update(ranked.id, { position: ranked.position });
+    }
+  }
 });
 
 export default db;
