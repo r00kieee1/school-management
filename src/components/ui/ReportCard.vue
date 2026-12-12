@@ -1,9 +1,17 @@
 <template>
   <div class="report-card-modal-overlay" @click.self="emit('close')">
-    <div class="report-card-modal">
+    <div
+      ref="dialog"
+      class="report-card-modal"
+      role="dialog"
+      aria-modal="true"
+      :aria-label="`Report card${student?.fullName ? ' for ' + student.fullName : ''}`"
+      tabindex="-1"
+      @keydown="onKeydown"
+    >
       <div class="modal-actions-bar no-print">
-        <button class="btn btn-primary btn-print" @click="printReport">🖨 Print Report Card</button>
-        <button class="btn btn-ghost-danger btn-icon btn-close" @click="emit('close')">&times;</button>
+        <button class="btn btn-primary btn-print" data-autofocus @click="printReport">🖨 Print Report Card</button>
+        <button class="btn btn-ghost-danger btn-icon btn-close" aria-label="Close" @click="emit('close')"><span aria-hidden="true">&times;</span></button>
       </div>
 
       <!-- Printable Report Sheet -->
@@ -125,6 +133,7 @@ import { ref, computed, onMounted } from 'vue';
 import db from '../../db';
 import { termLabel, type Period, type SessionSummary } from '../../utils/terms';
 import { markLabel } from '../../utils/grading';
+import { useDialog } from '../../composables/useDialog';
 
 export interface ReportStudent {
   fullName?: string;
@@ -160,6 +169,10 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{
   (e: 'close'): void;
 }>();
+
+// The report card shows for as long as it is mounted.
+const dialog = ref<HTMLElement | null>(null);
+const { onKeydown } = useDialog(dialog, { close: () => emit('close') });
 
 const schoolSettings = ref<{ name: string; logoUrl: string }>({
   name: '',

@@ -44,6 +44,7 @@
           <button
             class="toggle-btn"
             :class="{ active: viewMode === 'list' }"
+            :aria-pressed="viewMode === 'list'"
             @click="viewMode = 'list'"
             title="List View"
             aria-label="List View"
@@ -53,6 +54,7 @@
           <button
             class="toggle-btn"
             :class="{ active: viewMode === 'grid' }"
+            :aria-pressed="viewMode === 'grid'"
             @click="viewMode = 'grid'"
             title="Grid View"
             aria-label="Grid View"
@@ -67,7 +69,12 @@
     <div v-if="viewMode === 'list' && filteredStudents.length > 0" class="student-list-container">
       <ul class="student-list">
         <li v-for="student in filteredStudents" :key="student.id" class="student-list-item">
-          <div class="student-item-main" @click="goToStudent(student.id)">
+          <button
+            type="button"
+            class="student-item-main"
+            :aria-label="`Open ${student.fullName}`"
+            @click="goToStudent(student.id)"
+          >
             <div class="student-thumb">
               <img v-if="student.passport" :src="student.passport" :alt="student.fullName" />
               <div v-else class="thumb-placeholder">{{ getInitials(student.fullName) }}</div>
@@ -80,10 +87,10 @@
                 <span v-if="student.bloodGroup" class="tag-mini">🩸 {{ student.bloodGroup }}</span>
               </div>
             </div>
-          </div>
+          </button>
           <div class="student-actions">
-            <button class="btn btn-secondary btn-sm btn-edit-student" @click.stop="viewProperties(student)" title="Edit Properties">Properties</button>
-            <button class="btn btn-ghost-danger btn-sm btn-icon btn-delete-student" @click.stop="deleteStudent(student.id)" title="Delete Student">🗑️</button>
+            <button class="btn btn-secondary btn-sm btn-edit-student" @click.stop="viewProperties(student)" title="Edit Properties" :aria-label="`Properties of ${student.fullName}`">Properties</button>
+            <button class="btn btn-ghost-danger btn-sm btn-icon btn-delete-student" @click.stop="deleteStudent(student.id)" title="Delete Student" :aria-label="`Delete ${student.fullName}`"><span aria-hidden="true">🗑️</span></button>
           </div>
         </li>
       </ul>
@@ -105,7 +112,9 @@
           <span v-if="student.position" class="rank-badge">🏆 #{{ student.position }}</span>
         </div>
 
-        <h3 class="grid-student-name">{{ student.fullName }}</h3>
+        <h3 class="grid-student-name">
+          <button type="button" class="grid-card-open" @click.stop="goToStudent(student.id)">{{ student.fullName }}</button>
+        </h3>
 
         <div class="grid-tags">
           <span v-if="student.gender" class="grid-tag">{{ student.gender }}</span>
@@ -113,8 +122,8 @@
         </div>
 
         <div class="grid-actions" @click.stop>
-          <button class="btn btn-secondary btn-sm btn-block btn-edit-student" @click="viewProperties(student)">Properties</button>
-          <button class="btn btn-ghost-danger btn-sm btn-icon btn-delete-student" @click="deleteStudent(student.id)" title="Delete">🗑️</button>
+          <button class="btn btn-secondary btn-sm btn-block btn-edit-student" @click="viewProperties(student)" :aria-label="`Properties of ${student.fullName}`">Properties</button>
+          <button class="btn btn-ghost-danger btn-sm btn-icon btn-delete-student" @click="deleteStudent(student.id)" title="Delete" :aria-label="`Delete ${student.fullName}`"><span aria-hidden="true">🗑️</span></button>
         </div>
       </div>
     </div>
@@ -135,9 +144,20 @@
     <div v-if="showForm" class="overlay" @click="closeForm"></div>
 
     <!-- Student Form Modal -->
-    <div v-if="showForm" class="form-container">
-      <span class="close-x" @click="closeForm">&times;</span>
-      <h2>{{ editingStudentId ? 'Edit Student' : 'Add Student' }}</h2>
+    <div
+      v-if="showForm"
+      ref="formDialog"
+      class="form-container"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="student-form-title"
+      tabindex="-1"
+      @keydown="onFormKeydown"
+    >
+      <button type="button" class="btn btn-ghost-danger btn-icon close-x" aria-label="Close" @click="closeForm">
+        <span aria-hidden="true">&times;</span>
+      </button>
+      <h2 id="student-form-title">{{ editingStudentId ? 'Edit Student' : 'Add Student' }}</h2>
       <form @submit.prevent="saveStudent">
         <div class="form-grid">
 
@@ -145,8 +165,8 @@
           <div class="form-group form-group-inline" style="grid-column: span 2;">
             <label for="fullName">Full Name:</label>
             <div style="flex: 1;">
-              <input type="text" id="fullName" v-model="newStudent.fullName" :class="{ 'input-error': formErrors.fullName }" />
-              <div v-if="formErrors.fullName" class="field-error">{{ formErrors.fullName }}</div>
+              <input type="text" id="fullName" v-model="newStudent.fullName" :class="{ 'input-error': formErrors.fullName }" :aria-invalid="Boolean(formErrors.fullName)" data-autofocus />
+              <div v-if="formErrors.fullName" class="field-error" role="alert">{{ formErrors.fullName }}</div>
             </div>
           </div>
 
@@ -154,36 +174,36 @@
           <div class="form-group form-group-inline" style="grid-column: span 2;">
             <label for="dob">Date of Birth:</label>
             <div style="flex: 1;">
-              <input type="date" id="dob" v-model="newStudent.dob" :class="{ 'input-error': formErrors.dob }" />
-              <div v-if="formErrors.dob" class="field-error">{{ formErrors.dob }}</div>
+              <input type="date" id="dob" v-model="newStudent.dob" :class="{ 'input-error': formErrors.dob }" :aria-invalid="Boolean(formErrors.dob)" />
+              <div v-if="formErrors.dob" class="field-error" role="alert">{{ formErrors.dob }}</div>
             </div>
           </div>
 
           <!-- Gender (Radio) -->
           <div class="form-group">
-            <label>Gender:</label>
-            <div class="radio-group">
-              <label class="radio-option"><input type="radio" value="Male" v-model="newStudent.gender" /> Male</label>
-              <label class="radio-option"><input type="radio" value="Female" v-model="newStudent.gender" /> Female</label>
-              <label class="radio-option"><input type="radio" value="Other" v-model="newStudent.gender" /> Other</label>
+            <span id="gender-label" class="group-label">Gender:</span>
+            <div class="radio-group" role="radiogroup" aria-labelledby="gender-label">
+              <label class="radio-option"><input type="radio" value="Male" v-model="newStudent.gender" name="gender" /> Male</label>
+              <label class="radio-option"><input type="radio" value="Female" v-model="newStudent.gender" name="gender" /> Female</label>
+              <label class="radio-option"><input type="radio" value="Other" v-model="newStudent.gender" name="gender" /> Other</label>
             </div>
-            <div v-if="formErrors.gender" class="field-error">{{ formErrors.gender }}</div>
+            <div v-if="formErrors.gender" class="field-error" role="alert">{{ formErrors.gender }}</div>
           </div>
 
           <!-- Blood Group (Radio) -->
           <div class="form-group">
-            <label>Blood Group:</label>
-            <div class="radio-group">
-              <label class="radio-option"><input type="radio" value="A+" v-model="newStudent.bloodGroup" /> A+</label>
-              <label class="radio-option"><input type="radio" value="A-" v-model="newStudent.bloodGroup" /> A-</label>
-              <label class="radio-option"><input type="radio" value="B+" v-model="newStudent.bloodGroup" /> B+</label>
-              <label class="radio-option"><input type="radio" value="B-" v-model="newStudent.bloodGroup" /> B-</label>
-              <label class="radio-option"><input type="radio" value="AB+" v-model="newStudent.bloodGroup" /> AB+</label>
-              <label class="radio-option"><input type="radio" value="AB-" v-model="newStudent.bloodGroup" /> AB-</label>
-              <label class="radio-option"><input type="radio" value="O+" v-model="newStudent.bloodGroup" /> O+</label>
-              <label class="radio-option"><input type="radio" value="O-" v-model="newStudent.bloodGroup" /> O-</label>
+            <span id="blood-group-label" class="group-label">Blood Group:</span>
+            <div class="radio-group" role="radiogroup" aria-labelledby="blood-group-label">
+              <label class="radio-option"><input type="radio" value="A+" v-model="newStudent.bloodGroup" name="bloodGroup" /> A+</label>
+              <label class="radio-option"><input type="radio" value="A-" v-model="newStudent.bloodGroup" name="bloodGroup" /> A-</label>
+              <label class="radio-option"><input type="radio" value="B+" v-model="newStudent.bloodGroup" name="bloodGroup" /> B+</label>
+              <label class="radio-option"><input type="radio" value="B-" v-model="newStudent.bloodGroup" name="bloodGroup" /> B-</label>
+              <label class="radio-option"><input type="radio" value="AB+" v-model="newStudent.bloodGroup" name="bloodGroup" /> AB+</label>
+              <label class="radio-option"><input type="radio" value="AB-" v-model="newStudent.bloodGroup" name="bloodGroup" /> AB-</label>
+              <label class="radio-option"><input type="radio" value="O+" v-model="newStudent.bloodGroup" name="bloodGroup" /> O+</label>
+              <label class="radio-option"><input type="radio" value="O-" v-model="newStudent.bloodGroup" name="bloodGroup" /> O-</label>
             </div>
-            <div v-if="formErrors.bloodGroup" class="field-error">{{ formErrors.bloodGroup }}</div>
+            <div v-if="formErrors.bloodGroup" class="field-error" role="alert">{{ formErrors.bloodGroup }}</div>
           </div>
 
           <!-- Guardian Name -->
@@ -221,14 +241,14 @@
             <label for="passport">Passport Photo (Max 5MB):</label>
             <input type="file" id="passport" @change="handlePassportUpload" accept="image/*" />
             <div class="passport-upload-note">Only image files under 5MB are allowed.</div>
-            <div v-if="passportError" style="color: red; font-size: 13px;">{{ passportError }}</div>
+            <div v-if="passportError" class="field-error" role="alert">{{ passportError }}</div>
             <img v-if="passportPreview" :src="passportPreview" alt="Preview" />
           </div>
 
         </div>
 
         <!-- Submit Error -->
-        <div v-if="submitError" class="submit-error">{{ submitError }}</div>
+        <div v-if="submitError" class="submit-error" role="alert">{{ submitError }}</div>
 
         <!-- Buttons -->
         <div class="button-group">
@@ -260,6 +280,7 @@ import { classPositions, deleteStudentResults } from '../data/results';
 import { usePeriod } from '../composables/usePeriod';
 import { showToast } from '../utils/toast';
 import { compressImage } from '../utils/imageUtils';
+import { useDialog } from '../composables/useDialog';
 import ConfirmDialog from './ui/ConfirmDialog.vue';
 import type { StudentWithPosition } from '../data/types';
 
@@ -284,6 +305,8 @@ const newStudent = reactive<StudentForm>(emptyStudent());
 const passportError = ref<string>("");
 const passportPreview = ref<string | null>(null);
 const showForm = ref<boolean>(false);
+const formDialog = ref<HTMLElement | null>(null);
+const { onKeydown: onFormKeydown } = useDialog(formDialog, { open: showForm, close: () => closeForm() });
 const editingStudentId = ref<number | null>(null);
 const formErrors = reactive<Record<string, string>>({});
 const submitError = ref<string>("");
