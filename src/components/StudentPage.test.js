@@ -4,6 +4,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mount, flushPromises } from '@vue/test-utils';
 import db from '../db';
 import { saveTermResult } from '../data/results';
+import { saveSubjectLimits } from '../data/settings';
 import { usePeriod } from '../composables/usePeriod';
 import { PRIMARY_SUBJECTS } from '../utils/subjects';
 import { toastState, hideToast } from '../utils/toast';
@@ -62,6 +63,7 @@ beforeEach(async () => {
   await db.students.clear();
   await db.results.clear();
   await setPeriod(firstTerm);
+  await saveSubjectLimits({});
   hideToast();
   replace.mockClear();
   amina = await addStudent('Amina Bello');
@@ -534,5 +536,86 @@ describe('unsaved marks', () => {
     wrapper = null;
 
     expect(await setPeriod(second)).toBe(true);
+  });
+});
+
+describe('the subject limit', () => {
+  const add = () => button(wrapper, 'Add Subject');
+  const addUntilFull = async () => {
+    for (let i = 0; i < 40 && !add().element.disabled; i++) await add().trigger('click');
+    return wrapper.findAll('tbody tr').length;
+  };
+  const note = () => wrapper.find('.limit-note');
+
+  async function mountIn(section, className) {
+    const id = await db.students.add({ fullName: 'Tunde Bakare', gender: 'Male', bloodGroup: 'A+', dob: '2010-01-01', section, class: className });
+    route.params = { sectionName: section, className, studentId: String(id) };
+    const mounted = mount(StudentPage, { attachTo: document.body });
+    await settle(() => expect(mounted.find('tbody tr').exists()).toBe(true));
+    return mounted;
+  }
+
+  it('stops Primary at its ten subjects, though the default limit is 12', async () => {
+    wrapper = await mountPage(amina);
+    expect(note().exists()).toBe(false);
+
+    expect(await addUntilFull()).toBe(10);
+    expect(note().text()).toBe('Every Primary subject is already listed.');
+  });
+
+  it('stops Secondary at its thirteen subjects, though the default limit is 16', async () => {
+    wrapper = await mountIn('Secondary', 'JSS-1');
+
+    expect(await addUntilFull()).toBe(13);
+  });
+
+  it('stops at the limit the school set for the section', async () => {
+    await saveSubjectLimits({ sections: { Primary: 3 } });
+    wrapper = await mountPage(amina);
+
+    expect(await addUntilFull()).toBe(3);
+    expect(note().text()).toBe('Primary 1 takes up to 3 subjects. The limit can be changed in Settings.');
+  });
+
+  it('uses a senior secondary class\'s own limit', async () => {
+    await saveSubjectLimits({ sections: { Secondary: 4 }, classes: { 'SS-1': 2 } });
+    wrapper = await mountIn('Secondary', 'SS-1');
+
+    expect(await addUntilFull()).toBe(2);
+  });
+
+  it('uses the Secondary limit for a senior class with none of its own', async () => {
+    await saveSubjectLimits({ sections: { Secondary: 4 }, classes: { 'SS-1': 2 } });
+    wrapper = await mountIn('Secondary', 'SS-2');
+
+    expect(await addUntilFull()).toBe(4);
+  });
+
+  it('uses the Secondary limit for a junior secondary class', async () => {
+    await saveSubjectLimits({ sections: { Secondary: 4 }, classes: { 'SS-1': 2 } });
+    wrapper = await mountIn('Secondary', 'JSS-3');
+
+    expect(await addUntilFull()).toBe(4);
+  });
+
+  it('keeps subjects already saved when the limit is lowered below them', async () => {
+    await saveTermResult({ id: amina, ...cls }, firstTerm, [
+      { subject: 'Mathematics', testMark: 30, examMark: 45, total: 75, grade: 'A' },
+      { subject: 'English Language', testMark: 20, examMark: 30, total: 50, grade: 'C' },
+      { subject: 'Basic Science', testMark: 10, examMark: 30, total: 40, grade: 'E' },
+    ]);
+    await saveSubjectLimits({ sections: { Primary: 2 } });
+    wrapper = await mountPage(amina);
+
+    expect(wrapper.findAll('tbody tr')).toHaveLength(3);
+    expect(add().element.disabled).toBe(true);
+    expect(note().text()).toBe('Primary 1 now takes up to 2 subjects. The subjects already here are kept.');
+
+    await row(wrapper, 0).findAll('input')[0].setValue(35);
+    await button(wrapper, 'Save Scores').trigger('click');
+    await settle(() => expect(toastState).toMatchObject({ visible: true, type: 'success' }));
+    const [saved] = await db.results.toArray();
+    expect(saved.subjects.map(s => s.subject)).toEqual(['Mathematics', 'English Language', 'Basic Science']);
+    expect(saved.subjects[0].total).toBe(80);
   });
 });

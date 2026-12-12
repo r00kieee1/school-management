@@ -65,6 +65,56 @@
         </div>
       </form>
     </div>
+
+    <div class="settings-card limits-card">
+      <form @submit.prevent="saveLimits" novalidate>
+        <h2 class="card-title">Subject Limits</h2>
+        <p class="card-subtitle">The most subjects a student can have. One limit covers every class in a section.</p>
+
+        <div class="limits-grid">
+          <div class="form-group" v-for="section in SECTIONS" :key="section.name">
+            <label :for="`limit-${section.name}`">{{ section.name }}</label>
+            <input
+              :id="`limit-${section.name}`"
+              type="number"
+              :min="MIN_SUBJECT_LIMIT"
+              :max="MAX_SUBJECT_LIMIT"
+              step="1"
+              v-model="limitForm.sections[section.name]"
+              class="settings-input"
+            />
+          </div>
+        </div>
+
+        <h3 class="limits-subheading">Senior secondary classes</h3>
+        <p class="card-subtitle">Each can have its own limit. Leave one blank to use the Secondary limit.</p>
+
+        <div class="limits-grid">
+          <div class="form-group" v-for="name in CLASSES_WITH_OWN_LIMIT" :key="name">
+            <label :for="`limit-${name}`">{{ name }}</label>
+            <input
+              :id="`limit-${name}`"
+              type="number"
+              :min="MIN_SUBJECT_LIMIT"
+              :max="MAX_SUBJECT_LIMIT"
+              step="1"
+              v-model="limitForm.classes[name]"
+              :placeholder="`Secondary (${secondaryLimitShown})`"
+              class="settings-input"
+            />
+          </div>
+        </div>
+
+        <span v-if="limitsError" class="preview-error limits-error">{{ limitsError }}</span>
+        <span class="field-hint">Lowering a limit never removes subjects a student already has; it only stops more being added.</span>
+
+        <div class="form-actions">
+          <button type="submit" class="btn-primary" :disabled="savingLimits">
+            {{ savingLimits ? 'Saving...' : '💾 Save Limits' }}
+          </button>
+        </div>
+      </form>
+    </div>
   </div>
 </template>
 
@@ -73,6 +123,12 @@ import { ref, reactive, computed, onMounted } from 'vue';
 import db from '../db';
 import { showToast } from '../utils/toast';
 import { compressImage } from '../utils/imageUtils';
+import { SECTIONS } from '../data/sections';
+import { getSubjectLimits, saveSubjectLimits } from '../data/settings';
+import {
+  CLASSES_WITH_OWN_LIMIT, MIN_SUBJECT_LIMIT, MAX_SUBJECT_LIMIT,
+  isValidLimit, sectionLimit, type SubjectLimits,
+} from '../utils/subjectLimits';
 
 const MAX_LOGO_BYTES = 5 * 1024 * 1024;
 const LOGO_SIZE = 256;
@@ -128,8 +184,69 @@ function removeLogo(): void {
   imageLoadError.value = false;
 }
 
+// Subject limits, as typed: a number input gives text, and blank for a class
+// means it has no limit of its own.
+const limitForm = reactive<{ sections: Record<string, string | number>; classes: Record<string, string | number> }>({
+  sections: Object.fromEntries(SECTIONS.map(section => [section.name, sectionLimit(null, section.name)])),
+  classes: Object.fromEntries(CLASSES_WITH_OWN_LIMIT.map(name => [name, ''])),
+});
+const limitsError = ref('');
+const savingLimits = ref(false);
+
+const typedNumber = (value: string | number): number => (value === '' ? NaN : Number(value));
+
+// What a blank class field falls back to, as the Secondary field reads now.
+const secondaryLimitShown = computed<number>(() => {
+  const typed = typedNumber(limitForm.sections.Secondary);
+  return isValidLimit(typed) ? typed : sectionLimit(null, 'Secondary');
+});
+
+async function loadLimits(): Promise<void> {
+  try {
+    const limits = await getSubjectLimits();
+    for (const section of SECTIONS) limitForm.sections[section.name] = sectionLimit(limits, section.name);
+    for (const name of CLASSES_WITH_OWN_LIMIT) limitForm.classes[name] = limits.classes[name] ?? '';
+  } catch (err) {
+    console.error('Failed to load the subject limits:', err);
+  }
+}
+
+async function saveLimits(): Promise<void> {
+  const range = `a whole number from ${MIN_SUBJECT_LIMIT} to ${MAX_SUBJECT_LIMIT}`;
+  const limits: Required<SubjectLimits> = { sections: {}, classes: {} };
+  for (const section of SECTIONS) {
+    const value = typedNumber(limitForm.sections[section.name]);
+    if (!isValidLimit(value)) {
+      limitsError.value = `The ${section.name} limit must be ${range}.`;
+      return;
+    }
+    limits.sections[section.name] = value;
+  }
+  for (const name of CLASSES_WITH_OWN_LIMIT) {
+    if (limitForm.classes[name] === '') continue;
+    const value = typedNumber(limitForm.classes[name]);
+    if (!isValidLimit(value)) {
+      limitsError.value = `The ${name} limit must be ${range}, or blank.`;
+      return;
+    }
+    limits.classes[name] = value;
+  }
+  limitsError.value = '';
+  savingLimits.value = true;
+  try {
+    settingsId.value = await saveSubjectLimits(limits);
+    showToast('Subject limits saved successfully!', 'success');
+  } catch (err) {
+    console.error('Failed to save the subject limits:', err);
+    showToast('Failed to save the subject limits.', 'error');
+  } finally {
+    savingLimits.value = false;
+  }
+}
+
 onMounted(async () => {
   await loadSettings();
+  await loadLimits();
 });
 
 async function loadSettings(): Promise<void> {
@@ -189,6 +306,44 @@ async function saveSettings(): Promise<void> {
   padding: var(--space-8);
   max-width: 600px;
   box-shadow: var(--shadow-sm);
+}
+
+.limits-card {
+  margin-top: var(--space-6);
+}
+
+.card-title {
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.card-subtitle {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  margin-bottom: var(--space-4);
+}
+
+.limits-subheading {
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  color: var(--color-text);
+  margin-top: var(--space-2);
+}
+
+.limits-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-4);
+}
+
+.limits-grid .settings-input {
+  width: 100%;
+}
+
+.limits-error {
+  display: block;
+  margin-bottom: var(--space-2);
 }
 
 .form-group {
