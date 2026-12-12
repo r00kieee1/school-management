@@ -5,39 +5,38 @@ import ClassPage from '../components/ClassPage.vue';
 import StudentPage from '../components/StudentPage.vue';
 import SettingsView from '../views/SettingsView.vue';
 import NotFoundView from '../views/NotFoundView.vue';
-import { isSection } from '../data/sections';
+import { isSection, isClassIn } from '../data/sections';
 
 const routes = [
   { path: '/', component: HomePage },
   { path: '/settings', component: SettingsView },
-  {
-    path: '/section/:sectionName',
-    component: SectionPage,
-    beforeEnter: (to, from, next) => {
-      if (isSection(to.params.sectionName)) {
-        next();
-      } else {
-        next({ name: 'NotFound' });
-      }
-    }
-  },
-  {
-    path: '/class/:sectionName/:className',
-    component: ClassPage,
-    beforeEnter: (to, from, next) => {
-      if (isSection(to.params.sectionName)) {
-        next();
-      } else {
-        next({ name: 'NotFound' });
-      }
-    }
-  },
-  { path: '/student/:sectionName/:className/:studentId', component: StudentPage },
+  { path: '/section/:sectionName', component: SectionPage, meta: { checks: 'section' } },
+  { path: '/class/:sectionName/:className', component: ClassPage, meta: { checks: 'class' } },
+  { path: '/student/:sectionName/:className/:studentId', component: StudentPage, meta: { checks: 'class' } },
   { path: '/:pathMatch(.*)*', name: 'NotFound', component: NotFoundView }
 ];
 
-export default createRouter({
+const router = createRouter({
   history: createWebHistory(),
   routes,
 });
 
+// A section or class that the school does not have shows the Not Found page,
+// under the address that was asked for. This runs on every navigation, so it
+// also covers going from one class straight to another.
+router.beforeEach(to => {
+  const { sectionName, className } = to.params;
+  const known =
+    to.meta.checks === 'section' ? isSection(sectionName)
+    : to.meta.checks === 'class' ? isClassIn(sectionName, className)
+    : true;
+  if (known) return true;
+  return {
+    name: 'NotFound',
+    params: { pathMatch: to.path.substring(1).split('/') },
+    query: to.query,
+    hash: to.hash,
+  };
+});
+
+export default router;

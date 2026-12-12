@@ -10,9 +10,11 @@ import { toastState, hideToast } from '../utils/toast';
 import StudentPage from './StudentPage.vue';
 
 const route = { params: {} };
+const replace = vi.fn();
 
 vi.mock('vue-router', () => ({
   useRoute: () => route,
+  useRouter: () => ({ replace }),
 }));
 
 const cls = { section: 'Primary', class: 'Primary 1' };
@@ -57,6 +59,7 @@ beforeEach(async () => {
   await db.results.clear();
   await setPeriod(firstTerm);
   hideToast();
+  replace.mockClear();
   amina = await addStudent('Amina Bello');
 });
 
@@ -71,6 +74,21 @@ describe('opening a student', () => {
     await flushPromises();
 
     expect(wrapper.text()).toBe('Student not found.');
+  });
+
+  it('sends a student opened under the wrong class to their own class', async () => {
+    route.params = { sectionName: 'Secondary', className: 'SS-1', studentId: String(amina) };
+    wrapper = mount(StudentPage);
+
+    await settle(() => expect(replace).toHaveBeenCalledWith(`/student/Primary/Primary 1/${amina}`));
+    expect(wrapper.find('tbody tr').exists()).toBe(false);
+    expect(await db.results.count()).toBe(0);
+  });
+
+  it('stays put when the address matches the student\'s class', async () => {
+    wrapper = await mountPage(amina);
+
+    expect(replace).not.toHaveBeenCalled();
   });
 
   it('starts with one empty row offering the section\'s subjects', async () => {
