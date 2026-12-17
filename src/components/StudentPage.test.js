@@ -196,6 +196,44 @@ describe('subject rows', () => {
     expect(maths(row(wrapper, 0).find('select')).element.disabled).toBe(false);
   });
 
+  it('starts a new row on the next subject in the section\'s order', async () => {
+    wrapper = await mountPage(amina);
+    const subjectOf = index => row(wrapper, index).find('select').element.value;
+    await row(wrapper, 0).find('select').setValue('Mathematics');
+
+    await button(wrapper, 'Add Subject').trigger('click');
+    await button(wrapper, 'Add Subject').trigger('click');
+
+    expect([subjectOf(1), subjectOf(2)]).toEqual([PRIMARY_SUBJECTS[1], PRIMARY_SUBJECTS[2]]);
+    expect(row(wrapper, 1).find('input').element.value).toBe('');
+  });
+
+  it('carries on from the last row, skipping subjects already taken and going round', async () => {
+    wrapper = await mountPage(amina);
+    const subjectOf = index => row(wrapper, index).find('select').element.value;
+    await row(wrapper, 0).find('select').setValue('English Language');
+    await button(wrapper, 'Add Subject').trigger('click');
+    await row(wrapper, 1).find('select').setValue(PRIMARY_SUBJECTS[9]);
+
+    await button(wrapper, 'Add Subject').trigger('click');
+    await button(wrapper, 'Add Subject').trigger('click');
+
+    // After the last subject in the list it goes back to the first, then
+    // skips English Language, which the first row has.
+    expect([subjectOf(2), subjectOf(3)]).toEqual(['Mathematics', 'Basic Science']);
+  });
+
+  it('gives every subject once when rows are added to the limit', async () => {
+    wrapper = await mountPage(amina);
+    const add = button(wrapper, 'Add Subject');
+    for (let i = 0; i < 9; i++) await add.trigger('click');
+
+    const picked = wrapper.findAll('tbody tr').map(tr => tr.find('select').element.value);
+    expect(picked[0]).toBe('');
+    expect(new Set(picked.slice(1)).size).toBe(9);
+    expect(picked.slice(1)).toEqual(PRIMARY_SUBJECTS.slice(0, 9));
+  });
+
   it('stops at ten rows', async () => {
     wrapper = await mountPage(amina);
     const add = button(wrapper, 'Add Subject');
@@ -369,12 +407,19 @@ describe('unsaved marks', () => {
     expect(dialog().exists()).toBe(false);
   });
 
-  it('does not count an empty row as unsaved', async () => {
+  it('does not count the empty first row as unsaved', async () => {
     wrapper = await mountPage(amina);
-    await button(wrapper, 'Add Subject').trigger('click');
 
     expect(unsavedBadge()).toBe(false);
     expect(await guards.leave()).toBe(true);
+  });
+
+  it('counts an added row as unsaved, since it names a subject', async () => {
+    wrapper = await mountPage(amina);
+    await button(wrapper, 'Add Subject').trigger('click');
+
+    expect(row(wrapper, 1).find('select').element.value).toBe('Mathematics');
+    expect(unsavedBadge()).toBe(true);
   });
 
   it('marks the page as unsaved once a mark is typed, and clean again after saving', async () => {
@@ -446,6 +491,8 @@ describe('unsaved marks', () => {
     wrapper = await mountPage(amina);
     await enter(wrapper, 0, 'Mathematics', 35, 50);
     await button(wrapper, 'Add Subject').trigger('click');
+    // A row with no subject cannot be saved.
+    await row(wrapper, 1).find('select').setValue('');
 
     const leaving = guards.leave();
     await flushPromises();

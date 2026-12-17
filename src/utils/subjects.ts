@@ -52,3 +52,12 @@ export function getSubjectsForSection(sectionName?: string | null): string[] {
 
   return NURSERY_SUBJECTS;
 }
+
+// The subject a new row starts on: the next one in the section's order after
+// `after` that no row has yet, going round to the start of the list if need
+// be. Empty when every subject is taken.
+export function nextSubject(subjects: string[], taken: string[], after = ''): string {
+  const start = subjects.indexOf(after) + 1;
+  const inOrder = [...subjects.slice(start), ...subjects.slice(0, start)];
+  return inOrder.find(subject => !taken.includes(subject)) ?? '';
+}
