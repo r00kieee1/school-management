@@ -14,6 +14,15 @@
   --color-primary-light:  #DBEAFE;
   --color-secondary:      #0F172A;
 
+  /* The three core colours: royal blue, black (ink) and white, with the
+     lighter and darker blue that sit either side of royal. */
+  --color-royal:          #1E3FAE;
+  --color-royal-hover:    #1A2F8F;
+  --color-royal-light:    #2F55E0;
+  --color-royal-dark:     #1A2F8F;
+  --color-royal-tint:     #E3E8F5;
+  --color-ink:            #0B0D14;
+
   /* Surfaces */
   --color-bg:             #F8FAFC;
   --color-surface:        #FFFFFF;
