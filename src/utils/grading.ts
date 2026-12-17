@@ -47,6 +47,24 @@ export function gradeFor(total: number): { grade: string; gradeColor: string } {
   return { grade: 'A+', gradeColor: 'purple' };
 }
 
+export const MAX_SUBJECT_TOTAL = MAX_TEST_MARK + MAX_EXAM_MARK;
+
+// What each grade is called on a report card.
+const REMARKS: Record<string, string> = {
+  'A+': 'Perfect',
+  A: 'Excellent',
+  B: 'Good',
+  C: 'Credit',
+  D: 'Pass',
+  E: 'Poor',
+  F: 'Fail',
+};
+
+// The remark for a grade; nothing for a grade that is not one of the school's.
+export function remarkFor(grade?: string | null): string {
+  return REMARKS[grade ?? ''] ?? '';
+}
+
 // The total is what was sat, out of 100: an absent mark adds nothing.
 export function totalFor(testMark?: unknown, examMark?: unknown): number {
   return (isAbsent(testMark) ? 0 : (testMark as number)) + (isAbsent(examMark) ? 0 : (examMark as number));
