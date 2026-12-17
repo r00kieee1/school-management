@@ -338,11 +338,16 @@ describe('the broadsheet and report cards buttons', () => {
     expect(push.mock.calls).toEqual([['/class/Primary/Primary 1/broadsheet'], ['/class/Primary/Primary 1/report-cards']]);
   });
 
-  it('are not offered for a class with no students', async () => {
+  it('are offered for a class with no students too, whose past terms can still be opened', async () => {
+    await addStudent('Graduated', { status: 'graduated', leftSession: '2025/2026', leftTerm: 3 });
     wrapper = await mountPage();
 
-    expect(wrapper.find('.btn-broadsheet').exists()).toBe(false);
-    expect(wrapper.find('.btn-report-cards').exists()).toBe(false);
+    expect(wrapper.find('.empty-state-card').exists()).toBe(true);
+    await wrapper.find('.btn-broadsheet').trigger('click');
+    await wrapper.find('.btn-report-cards').trigger('click');
+
+    expect(push.mock.calls).toEqual([['/class/Primary/Primary 1/broadsheet'], ['/class/Primary/Primary 1/report-cards']]);
+    expect(wrapper.find('.btn-promote').exists()).toBe(false);
   });
 });
 
