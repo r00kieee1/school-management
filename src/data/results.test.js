@@ -64,13 +64,16 @@ describe('ranking a class', () => {
     expect(await positionsOf(second)).toEqual({ [a]: 1 });
   });
 
-  it('leaves a graduate out in the same way', async () => {
+  it('ranks a graduate in the term they graduated in, and not in a later one', async () => {
     const a = await addStudent('A');
     const b = await addStudent('B', { status: 'graduated', leftSession: '2026/2027', leftTerm: 1 });
-    await db.results.add({ studentId: b, ...cls, ...first, subjects: score(90), position: 1 });
-    await saveTermResult({ id: a, ...cls }, first, score(60));
+    for (const period of [first, second]) {
+      await db.results.add({ studentId: b, ...cls, ...period, subjects: score(90) });
+      await saveTermResult({ id: a, ...cls }, period, score(60));
+    }
 
-    expect(await positionsOf(first)).toEqual({ [a]: 1 });
+    expect(await positionsOf(first)).toEqual({ [a]: 2, [b]: 1 });
+    expect(await positionsOf(second)).toEqual({ [a]: 1 });
   });
 
   it('ranks them again once they are active again', async () => {

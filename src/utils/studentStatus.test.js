@@ -53,10 +53,11 @@ describe('hadLeftBy', () => {
     expect(hadLeftBy(leaver, p('2025/2026', 3))).toBe(false);
   });
 
-  it('works the same for a graduate', () => {
+  it('counts a graduate as still in the class for the term they graduated in', () => {
     const graduate = { status: 'graduated', leftSession: '2026/2027', leftTerm: 3 };
     expect(hadLeftBy(graduate, p('2026/2027', 2))).toBe(false);
-    expect(hadLeftBy(graduate, p('2026/2027', 3))).toBe(true);
+    expect(hadLeftBy(graduate, p('2026/2027', 3))).toBe(false);
+    expect(hadLeftBy(graduate, p('2027/2028', 1))).toBe(true);
   });
 
   it('treats a leaver with no date as gone throughout', () => {

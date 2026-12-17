@@ -3,14 +3,10 @@
 
 import db from '../db';
 import { getClassResults } from './results';
-import { isActive } from '../utils/studentStatus';
+import { isActive, leavingFields } from '../utils/studentStatus';
 import type { Period } from '../utils/terms';
 import type { Student } from './types';
-
-interface ClassRef {
-  section: string;
-  class: string;
-}
+import type { ClassRef } from './sections';
 
 // The active students of a class.
 export async function getClassStudents(cls: ClassRef): Promise<Student[]> {
@@ -46,3 +42,23 @@ export async function countActiveStudents(): Promise<StudentCounts> {
   });
   return counts;
 }
+
+// Moves students to another class, all or none. Only the class changes:
+// results already saved stay with the class they were earned in.
+export async function moveStudents(studentIds: number[], target: ClassRef): Promise<void> {
+  await db.transaction('rw', db.students, async () => {
+    await db.students.bulkUpdate(studentIds.map(id => ({
+      key: id,
+      changes: { section: target.section, class: target.class },
+    })));
+  });
+}
+
+// Records that students finished the school in `period`, all or none. They
+// keep the class they graduated from, and their results.
+export async function graduateStudents(studentIds: number[], period: Period): Promise<void> {
+  await db.transaction('rw', db.students, async () => {
+    await db.students.bulkUpdate(studentIds.map(id => ({ key: id, changes: leavingFields('graduated', period) })));
+  });
+}
+

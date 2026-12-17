@@ -34,14 +34,16 @@ export function comparePeriods(a: Period, b: Period): number {
   return a.term - b.term;
 }
 
-// Whether the student had already gone in `period`: they graduated or left in
-// that term or an earlier one. In the terms before, they were still a member
-// of their class, and their results and positions from then stand.
+// Whether the student had already gone in `period`. One who left is gone from
+// the term they left in. One who graduated finished the term they graduated
+// in, and is gone from the term after. In the terms before, they were still a
+// member of their class, and their results and positions from then stand.
 export function hadLeftBy(student: HasStatus, period: Period): boolean {
   if (isActive(student)) return false;
   // Nothing says when: treat them as gone throughout.
   if (!student.leftSession) return true;
-  return comparePeriods({ session: student.leftSession, term: student.leftTerm ?? 1 }, period) <= 0;
+  const order = comparePeriods({ session: student.leftSession, term: student.leftTerm ?? 1 }, period);
+  return statusOf(student) === 'graduated' ? order < 0 : order <= 0;
 }
 
 // What to set on a student who graduates or leaves in `period`.
