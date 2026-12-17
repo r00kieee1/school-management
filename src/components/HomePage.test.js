@@ -136,6 +136,12 @@ describe('the section panels', () => {
     expect(wrapper.findAll('.class-link')).toHaveLength(14);
   });
 
+  it('gives each panel a blue of its own, lightest to deepest', async () => {
+    wrapper = await mountPage();
+
+    expect(panels(wrapper).map(p => p.classes().find(c => c.startsWith('band-')))).toEqual(['band-light', 'band-dark', 'band-deep']);
+  });
+
   it('says what each section is', async () => {
     wrapper = await mountPage();
 
