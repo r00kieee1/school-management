@@ -50,7 +50,7 @@ describe('the school in the header', () => {
     await mountApp();
 
     await settle(() => expect(title()).toBe('Crescent Heights School'));
-    expect(wrapper.find('.brand-tag').exists()).toBe(false);
+    expect(wrapper.find('.brand-tag').text()).toBe('School Management System');
     expect(wrapper.find('.brand-logo').attributes('src')).toBe('data:image/png;base64,AAAA');
     expect(wrapper.find('.header-brand').attributes('aria-label')).toBe('Crescent Heights School, home');
   });
@@ -64,7 +64,7 @@ describe('the school in the header', () => {
 
     await db.schoolSettings.update(id, { name: '' });
     await settle(() => expect(title()).toBe('School Management System'));
-    expect(wrapper.find('.brand-tag').exists()).toBe(true);
+    expect(wrapper.find('.brand-tag').text()).toBe("Add your school's name and logo in Settings");
   });
 
   it('shows the crest when the logo does not load', async () => {

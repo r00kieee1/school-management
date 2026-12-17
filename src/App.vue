@@ -7,7 +7,7 @@
           <span v-else class="brand-crest"><LineIcon name="book" /></span>
           <span class="brand-text">
             <span class="brand-title">{{ school.name || APP_NAME }}</span>
-            <span v-if="!school.name" class="brand-tag">Add your school's name and logo in Settings</span>
+            <span class="brand-tag">{{ school.name ? APP_NAME : "Add your school's name and logo in Settings" }}</span>
           </span>
         </router-link>
         <div class="header-right">

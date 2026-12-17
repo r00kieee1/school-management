@@ -44,11 +44,15 @@ describe('countActiveStudents', () => {
       { fullName: 'E', ...p1, status: 'left', leftSession: '2026/2027', leftTerm: 1 },
     ]);
 
-    expect(await countActiveStudents()).toEqual({ total: 3, bySection: { Primary: 2, Secondary: 1 } });
+    expect(await countActiveStudents()).toEqual({
+      total: 3,
+      bySection: { Primary: 2, Secondary: 1 },
+      byClass: { Primary: { 'Primary 1': 1, 'Primary 2': 1 }, Secondary: { 'SS-3': 1 } },
+    });
   });
 
   it('is all zero for an empty school', async () => {
-    expect(await countActiveStudents()).toEqual({ total: 0, bySection: {} });
+    expect(await countActiveStudents()).toEqual({ total: 0, bySection: {}, byClass: {} });
   });
 });
 
@@ -143,7 +147,7 @@ describe('graduateStudents', () => {
     expect(await db.students.get(a)).toMatchObject({ ...ss3, status: 'graduated', leftSession: '2026/2027', leftTerm: 3 });
     expect(await db.students.get(b)).not.toHaveProperty('status');
     expect((await getClassStudents(ss3)).map(s => s.fullName)).toEqual(['B']);
-    expect(await countActiveStudents()).toEqual({ total: 1, bySection: { Secondary: 1 } });
+    expect(await countActiveStudents()).toMatchObject({ total: 1, bySection: { Secondary: 1 }, byClass: { Secondary: { 'SS-3': 1 } } });
   });
 
   it('keeps their results and their positions in the term they graduated in', async () => {

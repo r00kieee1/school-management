@@ -125,7 +125,7 @@ describe('the section panels', () => {
     wrapper = await mountPage();
     const [nursery, , secondary] = panels(wrapper);
 
-    expect(nursery.findAll('.class-link').map(a => a.text())).toEqual(['Pre-Nursery', 'Nursery 1', 'Nursery 2']);
+    expect(nursery.findAll('.class-name').map(a => a.text())).toEqual(['Pre-Nursery', 'Nursery 1', 'Nursery 2']);
     expect(links(nursery, '.class-link')).toEqual([
       '/class/Nursery/Pre-Nursery',
       '/class/Nursery/Nursery 1',
@@ -134,6 +134,29 @@ describe('the section panels', () => {
     expect(links(secondary, '.class-link')).toHaveLength(6);
     expect(links(secondary, '.class-link')[5]).toBe('/class/Secondary/SS-3');
     expect(wrapper.findAll('.class-link')).toHaveLength(14);
+  });
+
+  it('says what each section is', async () => {
+    wrapper = await mountPage();
+
+    expect(wrapper.findAll('.section-description').map(p => p.text())).toEqual([
+      'Early years',
+      'Primary school',
+      'Junior and senior secondary',
+    ]);
+  });
+
+  it('shows how many active students are in each class', async () => {
+    await add('A', 'Primary', 'Primary 1');
+    await add('B', 'Primary', 'Primary 1');
+    await add('C', 'Primary', 'Primary 4');
+    await add('Left', 'Primary', 'Primary 4', { status: 'left', leftSession: '2026/2027', leftTerm: 1 });
+    wrapper = await mountPage();
+    const primary = panels(wrapper)[1];
+
+    expect(primary.findAll('.class-count').map(text)).toEqual(['2 students', '0 students', '0 students', '1 student', '0 students']);
+    expect(primary.findAll('.class-count.is-empty')).toHaveLength(3);
+    expect(panels(wrapper)[0].findAll('.class-count').map(text)).toEqual(['0 students', '0 students', '0 students']);
   });
 
   it('opens the section page from its button', async () => {
