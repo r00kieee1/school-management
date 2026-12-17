@@ -14,14 +14,16 @@
   --color-primary-light:  #DBEAFE;
   --color-secondary:      #0F172A;
 
-  /* The three core colours: royal blue, black (ink) and white, with the
-     lighter and darker blue that sit either side of royal. */
+  /* The core colours: royal blue and white, with the blues that sit either
+     side of royal. Ink is the dark for headings and names: a deep navy, not
+     black, so it sits with the blues. */
   --color-royal:          #1E3FAE;
   --color-royal-hover:    #1A2F8F;
   --color-royal-light:    #2F55E0;
   --color-royal-dark:     #1A2F8F;
+  --color-royal-deep:     #0C1647;
   --color-royal-tint:     #E3E8F5;
-  --color-ink:            #0B0D14;
+  --color-ink:            #1B2240;
   /* Lines on the page, and the edge of a control that sits on the page. */
   --color-hairline:       #D9DFF0;
   --color-control-border: #C5CCE0;

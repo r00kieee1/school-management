@@ -125,7 +125,7 @@ import { subjectLimitFor, DEFAULT_SECTION_LIMITS, FALLBACK_SUBJECT_LIMIT } from 
 import { usePeriod } from '../composables/usePeriod';
 import { periodLabel, summarizeSession, type SessionSummary } from '../utils/terms';
 import { showToast } from '../utils/toast';
-import { getSubjectsForSection } from '../utils/subjects';
+import { getSubjectsForSection, nextSubject } from '../utils/subjects';
 import { exportStudentCSV } from '../utils/export';
 import { ABSENT_LABEL, isAbsent } from '../utils/grading';
 import { useGrading, type SubjectResult } from '../composables/useGrading';
@@ -298,10 +298,14 @@ function handleSubjectChange(index: number): void {
   calculateTotalAndGrade(results.value, index);
 }
 
+// A new row starts on the next subject in the section's order, after the one
+// in the last row, so a student's subjects can be entered one after another
+// without picking each from the list. It can still be changed.
 function addRow(): void {
-  if (results.value.length < maxRows.value) {
-    results.value.push({ subject: '', testMark: null, examMark: null, total: 0, grade: '', gradeColor: '' });
-  }
+  if (results.value.length >= maxRows.value) return;
+  const taken = results.value.map(row => row.subject);
+  const subject = nextSubject(subjects.value, taken, taken[taken.length - 1]);
+  results.value.push({ subject, testMark: null, examMark: null, total: 0, grade: '', gradeColor: '' });
 }
 
 function removeRow(index: number): void {
