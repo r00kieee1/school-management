@@ -161,122 +161,136 @@
       tabindex="-1"
       @keydown="onFormKeydown"
     >
-      <button type="button" class="btn btn-ghost-danger btn-icon close-x" aria-label="Close" @click="closeForm">
-        <span aria-hidden="true">&times;</span>
-      </button>
-      <h2 id="student-form-title">{{ editingStudentId ? 'Edit Student' : 'Add Student' }}</h2>
-      <form @submit.prevent="saveStudent">
-        <div class="form-grid">
+      <header class="form-head">
+        <div>
+          <h2 id="student-form-title">{{ editingStudentId ? 'Edit Student' : 'Add Student' }}</h2>
+          <p class="form-subtitle">
+            {{ editingStudentId ? `Update the details of a student in ${className}` : `Enroll a new student into ${className}` }}
+          </p>
+        </div>
+        <button type="button" class="btn btn-ghost-danger btn-icon close-x" aria-label="Close" @click="closeForm">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </header>
 
-          <!-- Full Name -->
-          <div class="form-group form-group-inline form-row-full">
-            <label for="fullName">Full Name:</label>
-            <div style="flex: 1;">
-              <input type="text" id="fullName" v-model="newStudent.fullName" :class="{ 'input-error': formErrors.fullName }" :aria-invalid="Boolean(formErrors.fullName)" data-autofocus />
-              <div v-if="formErrors.fullName" class="field-error" role="alert">{{ formErrors.fullName }}</div>
-            </div>
-          </div>
+      <form class="student-form" @submit.prevent="saveStudent">
+        <div class="form-body">
 
-          <!-- Date of Birth -->
-          <div class="form-group form-group-inline form-row-full">
-            <label for="dob">Date of Birth:</label>
-            <div style="flex: 1;">
-              <input type="date" id="dob" v-model="newStudent.dob" :class="{ 'input-error': formErrors.dob }" :aria-invalid="Boolean(formErrors.dob)" />
-              <div v-if="formErrors.dob" class="field-error" role="alert">{{ formErrors.dob }}</div>
-            </div>
-          </div>
+          <fieldset class="form-section">
+            <legend>Student information</legend>
+            <div class="student-info">
 
-          <!-- Class: only for a student already in one, to move them -->
-          <div v-if="editingStudentId" class="form-group form-group-inline form-row-full">
-            <label for="studentClass">Class:</label>
-            <div style="flex: 1;">
-              <select id="studentClass" v-model="formClass" class="form-select">
-                <optgroup v-for="section in SECTIONS" :key="section.name" :label="section.name">
-                  <option v-for="name in section.classes" :key="name" :value="{ section: section.name, class: name }">{{ name }}</option>
-                </optgroup>
-              </select>
-              <div v-if="isMoving" class="field-note">
-                Moves to {{ formClass.class }}, with the results of {{ periodLabel(period) }}. Results from other terms stay with {{ className }}.
+              <!-- Passport photo: the circle is the control -->
+              <div class="photo-field">
+                <label class="photo-picker" :class="{ 'has-photo': passportPreview }">
+                  <img v-if="passportPreview" :src="passportPreview" alt="Passport photo" />
+                  <template v-else>
+                    <LineIcon name="camera" class="photo-icon" />
+                    <span class="photo-action">Upload Photo</span>
+                    <span class="photo-limit">Image, max 5MB</span>
+                  </template>
+                  <input type="file" id="passport" aria-label="Passport photo" @change="handlePassportUpload" accept="image/*" />
+                </label>
+                <span v-if="passportPreview" class="photo-change" aria-hidden="true">Click to change</span>
+                <div v-if="passportError" class="field-error" role="alert">{{ passportError }}</div>
+              </div>
+
+              <div class="student-info-fields">
+                <div class="form-group">
+                  <label for="fullName">Full Name</label>
+                  <input type="text" id="fullName" v-model="newStudent.fullName" placeholder="Enter full name" :class="{ 'input-error': formErrors.fullName }" :aria-invalid="Boolean(formErrors.fullName)" data-autofocus />
+                  <div v-if="formErrors.fullName" class="field-error" role="alert">{{ formErrors.fullName }}</div>
+                </div>
+
+                <div class="form-group">
+                  <label for="dob">Date of Birth</label>
+                  <input type="date" id="dob" v-model="newStudent.dob" :class="{ 'input-error': formErrors.dob }" :aria-invalid="Boolean(formErrors.dob)" />
+                  <div v-if="formErrors.dob" class="field-error" role="alert">{{ formErrors.dob }}</div>
+                </div>
+
+                <!-- Class: only for a student already in one, to move them -->
+                <div v-if="editingStudentId" class="form-group">
+                  <label for="studentClass">Class</label>
+                  <select id="studentClass" v-model="formClass" class="form-select">
+                    <optgroup v-for="section in SECTIONS" :key="section.name" :label="section.name">
+                      <option v-for="name in section.classes" :key="name" :value="{ section: section.name, class: name }">{{ name }}</option>
+                    </optgroup>
+                  </select>
+                  <div v-if="isMoving" class="field-note">
+                    Moves to {{ formClass.class }}, with the results of {{ periodLabel(period) }}. Results from other terms stay with {{ className }}.
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <span id="gender-label" class="group-label">Gender</span>
+                  <div class="choice-group" role="radiogroup" aria-labelledby="gender-label">
+                    <label v-for="option in GENDERS" :key="option" class="choice">
+                      <input type="radio" :value="option" v-model="newStudent.gender" name="gender" />
+                      <span>{{ option }}</span>
+                    </label>
+                  </div>
+                  <div v-if="formErrors.gender" class="field-error" role="alert">{{ formErrors.gender }}</div>
+                </div>
               </div>
             </div>
-          </div>
+          </fieldset>
 
-          <!-- Gender (Radio) -->
-          <div class="form-group">
-            <span id="gender-label" class="group-label">Gender:</span>
-            <div class="radio-group" role="radiogroup" aria-labelledby="gender-label">
-              <label class="radio-option"><input type="radio" value="Male" v-model="newStudent.gender" name="gender" /> Male</label>
-              <label class="radio-option"><input type="radio" value="Female" v-model="newStudent.gender" name="gender" /> Female</label>
-              <label class="radio-option"><input type="radio" value="Other" v-model="newStudent.gender" name="gender" /> Other</label>
+          <fieldset class="form-section">
+            <legend>Health &amp; medical</legend>
+            <div class="form-grid">
+              <div class="form-group">
+                <span id="blood-group-label" class="group-label">Blood Group</span>
+                <div class="choice-group choice-group-wrap" role="radiogroup" aria-labelledby="blood-group-label">
+                  <label v-for="option in BLOOD_GROUPS" :key="option" class="choice">
+                    <input type="radio" :value="option" v-model="newStudent.bloodGroup" name="bloodGroup" />
+                    <span>{{ option }}</span>
+                  </label>
+                </div>
+                <div v-if="formErrors.bloodGroup" class="field-error" role="alert">{{ formErrors.bloodGroup }}</div>
+              </div>
+
+              <div class="form-group">
+                <label for="allergies">Allergies (if any)</label>
+                <input type="text" id="allergies" v-model="newStudent.allergies" placeholder="e.g. Peanuts, Penicillin" />
+              </div>
             </div>
-            <div v-if="formErrors.gender" class="field-error" role="alert">{{ formErrors.gender }}</div>
-          </div>
+          </fieldset>
 
-          <!-- Blood Group (Radio) -->
-          <div class="form-group">
-            <span id="blood-group-label" class="group-label">Blood Group:</span>
-            <div class="radio-group" role="radiogroup" aria-labelledby="blood-group-label">
-              <label class="radio-option"><input type="radio" value="A+" v-model="newStudent.bloodGroup" name="bloodGroup" /> A+</label>
-              <label class="radio-option"><input type="radio" value="A-" v-model="newStudent.bloodGroup" name="bloodGroup" /> A-</label>
-              <label class="radio-option"><input type="radio" value="B+" v-model="newStudent.bloodGroup" name="bloodGroup" /> B+</label>
-              <label class="radio-option"><input type="radio" value="B-" v-model="newStudent.bloodGroup" name="bloodGroup" /> B-</label>
-              <label class="radio-option"><input type="radio" value="AB+" v-model="newStudent.bloodGroup" name="bloodGroup" /> AB+</label>
-              <label class="radio-option"><input type="radio" value="AB-" v-model="newStudent.bloodGroup" name="bloodGroup" /> AB-</label>
-              <label class="radio-option"><input type="radio" value="O+" v-model="newStudent.bloodGroup" name="bloodGroup" /> O+</label>
-              <label class="radio-option"><input type="radio" value="O-" v-model="newStudent.bloodGroup" name="bloodGroup" /> O-</label>
+          <fieldset class="form-section">
+            <legend>Guardian &amp; family details</legend>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="gName">Guardian's Name</label>
+                <input type="text" id="gName" v-model="newStudent.gName" placeholder="Full name of guardian" />
+              </div>
+
+              <div class="form-group">
+                <label for="gNumber">Guardian's Phone</label>
+                <input type="tel" id="gNumber" v-model="newStudent.gNumber" placeholder="Phone number" />
+              </div>
+
+              <div class="form-group">
+                <label for="mName">Mother's (Maiden) Name</label>
+                <input type="text" id="mName" v-model="newStudent.mName" placeholder="Mother's maiden name" />
+              </div>
+
+              <div class="form-group">
+                <label for="fName">Father's Name</label>
+                <input type="text" id="fName" v-model="newStudent.fName" placeholder="Father's full name" />
+              </div>
             </div>
-            <div v-if="formErrors.bloodGroup" class="field-error" role="alert">{{ formErrors.bloodGroup }}</div>
-          </div>
-
-          <!-- Guardian Name -->
-          <div class="form-group">
-            <label for="gName">Guardian's Name:</label>
-            <input type="text" id="gName" v-model="newStudent.gName" />
-          </div>
-
-          <!-- Guardian Number -->
-          <div class="form-group">
-            <label for="gNumber">Guardian's Phone:</label>
-            <input type="tel" id="gNumber" v-model="newStudent.gNumber" />
-          </div>
-
-          <!-- Mother's Name -->
-          <div class="form-group">
-            <label for="mName">Mother's (Maiden) Name:</label>
-            <input type="text" id="mName" v-model="newStudent.mName" />
-          </div>
-
-          <!-- Father's Name -->
-          <div class="form-group">
-            <label for="fName">Father's Name:</label>
-            <input type="text" id="fName" v-model="newStudent.fName" />
-          </div>
-
-          <!-- Allergies -->
-          <div class="form-group form-row-full">
-            <label for="allergies">Allergies (if any):</label>
-            <input type="text" id="allergies" v-model="newStudent.allergies" />
-          </div>
-
-          <!-- Passport Upload -->
-          <div class="form-group form-row-full">
-            <label for="passport">Passport Photo (Max 5MB):</label>
-            <input type="file" id="passport" @change="handlePassportUpload" accept="image/*" />
-            <div class="passport-upload-note">Only image files under 5MB are allowed.</div>
-            <div v-if="passportError" class="field-error" role="alert">{{ passportError }}</div>
-            <img v-if="passportPreview" :src="passportPreview" alt="Preview" />
-          </div>
+          </fieldset>
 
         </div>
 
-        <!-- Submit Error -->
-        <div v-if="submitError" class="submit-error" role="alert">{{ submitError }}</div>
-
-        <!-- Buttons -->
-        <div class="button-group">
-          <button type="submit" class="btn btn-primary btn-block">{{ editingStudentId ? 'Update' : 'Save' }}</button>
-          <button type="button" class="btn btn-secondary btn-block" @click="closeForm">Cancel</button>
-        </div>
+        <!-- Stays in view while the fields scroll -->
+        <footer class="form-foot">
+          <div v-if="submitError" class="submit-error" role="alert">{{ submitError }}</div>
+          <div class="button-group">
+            <button type="button" class="btn btn-secondary" @click="closeForm">Cancel</button>
+            <button type="submit" class="btn btn-primary">{{ editingStudentId ? 'Update Student' : 'Save Student' }}</button>
+          </div>
+        </footer>
       </form>
     </div>
 
@@ -317,6 +331,7 @@ import { compressImage } from '../utils/imageUtils';
 import { useDialog } from '../composables/useDialog';
 import ConfirmDialog from './ui/ConfirmDialog.vue';
 import PromoteDialog from './ui/PromoteDialog.vue';
+import LineIcon from './ui/LineIcon.vue';
 import type { StudentWithPosition } from '../data/types';
 
 // The student form: a student without the section and class, which come from
@@ -325,6 +340,9 @@ type StudentForm = Omit<StudentWithPosition, 'section' | 'class'>;
 
 const route = useRoute();
 const router = useRouter();
+
+const GENDERS = ['Male', 'Female', 'Other'];
+const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
 const sectionName = ref<string>((route.params.sectionName as string) || '');
 const className = ref<string>((route.params.className as string) || '');
