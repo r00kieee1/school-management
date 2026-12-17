@@ -55,6 +55,19 @@ export async function saveTermResult(
   await rankClass(student, period);
 }
 
+// Takes a student's result for one term to another class, and re-ranks both
+// the class it leaves and the class it joins. For a student put in the wrong
+// class: the term in use goes with them. Other terms are not touched.
+export async function moveTermResult(studentId: number, period: Period, target: ClassRef): Promise<void> {
+  const row = await getTermResult(studentId, period);
+  if (row?.id === undefined) return;
+  if (row.section === target.section && row.class === target.class) return;
+  const from: ClassRef = { section: row.section, class: row.class };
+  await results().update(row.id, { section: target.section, class: target.class });
+  await rankClass(from, period);
+  await rankClass(target, period);
+}
+
 // Every saved result of a class for one term.
 export async function getClassResults(cls: ClassRef, period: Period): Promise<TermResultRow[]> {
   return results()

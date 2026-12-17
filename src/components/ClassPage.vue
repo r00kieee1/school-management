@@ -196,7 +196,7 @@
                 </optgroup>
               </select>
               <div v-if="isMoving" class="field-note">
-                Moves to {{ formClass.class }}. Results already saved stay with {{ className }}.
+                Moves to {{ formClass.class }}, with the results of {{ periodLabel(period) }}. Results from other terms stay with {{ className }}.
               </div>
             </div>
           </div>
@@ -309,7 +309,8 @@ import { useRoute, useRouter } from 'vue-router';
 import db from "../db";
 import { getClassStudents, moveStudents, graduateStudents } from "../data/students";
 import { SECTIONS, type ClassRef } from '../data/sections';
-import { classPositions, deleteStudentResults } from '../data/results';
+import { classPositions, deleteStudentResults, moveTermResult } from '../data/results';
+import { periodLabel } from '../utils/terms';
 import { usePeriod } from '../composables/usePeriod';
 import { showToast } from '../utils/toast';
 import { compressImage } from '../utils/imageUtils';
@@ -450,6 +451,9 @@ async function saveStudent(): Promise<void> {
   try {
     if (isEditing && editingStudentId.value) {
       await db.students.update(editingStudentId.value, studentData);
+      // A student moved from here was in the wrong class: the term in use
+      // goes with them, so they are ranked where they now are.
+      if (movedTo) await moveTermResult(editingStudentId.value, period.value, formClass.value);
     } else {
       await db.students.add(studentData);
     }
