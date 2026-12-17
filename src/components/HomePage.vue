@@ -26,9 +26,10 @@
         v-for="(section, index) in sections"
         :key="section.name"
         class="section-panel"
+        :class="BANDS[index % BANDS.length]"
         :aria-labelledby="`section-${section.name}`"
       >
-        <div class="section-band" :class="BANDS[index % BANDS.length]">
+        <div class="section-band">
           <div>
             <h2 :id="`section-${section.name}`" class="section-name">{{ section.name }}</h2>
             <p class="section-description">{{ section.description }}</p>
@@ -74,8 +75,10 @@ const sections = SECTIONS;
 const totalClasses = TOTAL_CLASSES;
 const { period } = usePeriod();
 
-// The bands step from the lighter blue to black, in the order of the sections.
-const BANDS = ['band-light', 'band-dark', 'band-ink'];
+// Each panel has a blue of its own, stepping from the lightest to the deepest
+// in the order of the sections. Its band is that blue, and so are its links
+// and its button when pointed at.
+const BANDS = ['band-light', 'band-dark', 'band-deep'];
 const ICONS: Record<string, LineIconName> = { Nursery: 'sprout', Primary: 'book', Secondary: 'cap' };
 
 // Where "Add the first student" leads: the school's first class.
@@ -185,11 +188,12 @@ function plural(count: number, one: string, many = `${one}s`): string {
   justify-content: space-between;
   padding: var(--space-4) var(--space-6);
   color: #FFFFFF;
+  background: var(--band);
 }
 
-.band-light { background: var(--color-royal-light); }
-.band-dark { background: var(--color-royal-dark); }
-.band-ink { background: var(--color-ink); }
+.band-light { --band: var(--color-royal-light); }
+.band-dark { --band: var(--color-royal-dark); }
+.band-deep { --band: var(--color-royal-deep); }
 
 .section-name {
   font-size: 1.5625rem;
@@ -292,12 +296,12 @@ function plural(count: number, one: string, many = `${one}s`): string {
 }
 
 .class-link:hover {
-  color: var(--color-royal);
+  color: var(--band);
   text-decoration: none;
 }
 
 .class-link:hover .line-icon {
-  color: var(--color-royal);
+  color: var(--band);
   transform: translateX(2px);
 }
 
@@ -309,8 +313,8 @@ function plural(count: number, one: string, many = `${one}s`): string {
   min-height: 2.625rem;
   font-size: 0.90625rem;
   font-weight: 650;
-  color: var(--color-ink);
-  border: 1.5px solid var(--color-ink);
+  color: var(--band);
+  border: 1.5px solid var(--band);
   border-radius: var(--radius-full);
   text-decoration: none;
   transition: background var(--transition-fast), color var(--transition-fast);
@@ -318,7 +322,7 @@ function plural(count: number, one: string, many = `${one}s`): string {
 
 .section-open:hover {
   color: #FFFFFF;
-  background: var(--color-ink);
+  background: var(--band);
   text-decoration: none;
 }
 
