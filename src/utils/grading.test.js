@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { clampMark, gradeFor, totalFor, rankStudents, isAbsent, markLabel, MAX_TEST_MARK, MAX_EXAM_MARK } from './grading';
+import { clampMark, gradeFor, totalFor, rankStudents, isAbsent, markLabel, MAX_TEST_MARK, MAX_EXAM_MARK, remarkFor } from './grading';
 
 describe('clampMark', () => {
   it('returns the mark unchanged when below the max', () => {
@@ -147,5 +147,19 @@ describe('rankStudents', () => {
     const snapshot = JSON.parse(JSON.stringify(students));
     rankStudents(students);
     expect(students).toEqual(snapshot);
+  });
+});
+
+describe('remarkFor', () => {
+  it('names each grade', () => {
+    expect(['A+', 'A', 'B', 'C', 'D', 'E', 'F'].map(remarkFor)).toEqual(['Perfect', 'Excellent', 'Good', 'Credit', 'Pass', 'Poor', 'Fail']);
+  });
+
+  it('has a remark for every grade that gradeFor gives', () => {
+    for (let total = 0; total <= 100; total++) expect(remarkFor(gradeFor(total).grade)).not.toBe('');
+  });
+
+  it('is empty for no grade or one it does not know', () => {
+    expect([remarkFor(''), remarkFor(undefined), remarkFor(null), remarkFor('Z')]).toEqual(['', '', '', '']);
   });
 });

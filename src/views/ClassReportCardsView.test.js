@@ -85,10 +85,10 @@ describe('the report cards of a class', () => {
     wrapper = await mountPage(w => expect(sheets(w)).toHaveLength(2));
 
     expect(cells(sheets(wrapper)[0])).toEqual([
-      ['Mathematics', '36', 'Absent', '36', 'F'],
-      ['English Language', '30', '50', '80', 'A'],
+      ['Mathematics', '36', 'Absent', '36', 'F', 'Fail'],
+      ['English Language', '30', '50', '80', 'A', 'Excellent'],
     ]);
-    expect(cells(sheets(wrapper)[1])).toEqual([['Mathematics', '0', '40', '40', 'E']]);
+    expect(cells(sheets(wrapper)[1])).toEqual([['Mathematics', '0', '40', '40', 'E', 'Poor']]);
   });
 
   it('names the students left out for having no scores this term', async () => {

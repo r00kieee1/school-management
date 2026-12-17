@@ -26,7 +26,6 @@
       <div class="meta-col">
         <p><strong>Class Position:</strong> <span class="rank-highlight">{{ student.position ? '#' + student.position : 'N/A' }}</span></p>
         <p><strong>Gender:</strong> {{ student.gender || 'N/A' }}</p>
-        <p><strong>Date of Birth:</strong> {{ student.dob || 'N/A' }}</p>
         <p v-if="period"><strong>Term:</strong> {{ termLabel(period.term) }}</p>
       </div>
     </div>
@@ -35,22 +34,24 @@
     <table class="report-table">
       <thead>
         <tr>
-          <th style="width: 40px; text-align: center;">#</th>
+          <th class="col-index" style="width: 40px; text-align: center;">#</th>
           <th>Subject</th>
           <th style="width: 100px; text-align: center;">Test (40)</th>
           <th style="width: 100px; text-align: center;">Exam (60)</th>
           <th style="width: 100px; text-align: center;">Total (100)</th>
-          <th style="width: 80px; text-align: center;">Grade</th>
+          <th style="width: 70px; text-align: center;">Grade</th>
+          <th style="width: 100px;">Remarks</th>
         </tr>
       </thead>
       <tbody>
         <tr v-for="(row, idx) in validResults" :key="idx">
-          <td style="text-align: center;">{{ idx + 1 }}</td>
+          <td class="col-index" style="text-align: center;">{{ idx + 1 }}</td>
           <td class="font-medium">{{ row.subject }}</td>
           <td style="text-align: center;">{{ markLabel(row.testMark) }}</td>
           <td style="text-align: center;">{{ markLabel(row.examMark) }}</td>
           <td style="text-align: center; font-weight: 700;">{{ row.total }}</td>
           <td style="text-align: center; font-weight: 700;">{{ row.grade }}</td>
+          <td>{{ remarkOf(row) }}</td>
         </tr>
       </tbody>
     </table>
@@ -63,7 +64,7 @@
       </div>
       <div class="summary-item">
         <span class="summary-label">Term Total</span>
-        <span class="summary-val">{{ grandTotal }}</span>
+        <span class="summary-val">{{ grandTotal }} <span class="summary-out-of">out of {{ maxTotal }}</span></span>
       </div>
       <div class="summary-item">
         <span class="summary-label">Average Score</span>
@@ -79,7 +80,7 @@
           <tr>
             <th>Term</th>
             <th style="width: 100px; text-align: center;">Subjects</th>
-            <th style="width: 100px; text-align: center;">Total</th>
+            <th style="width: 120px; text-align: center;">Total</th>
             <th style="width: 100px; text-align: center;">Average</th>
           </tr>
         </thead>
@@ -87,7 +88,7 @@
           <tr v-for="row in session.terms" :key="row.term">
             <td class="font-medium">{{ termLabel(row.term) }}</td>
             <td style="text-align: center;">{{ row.subjects }}</td>
-            <td style="text-align: center;">{{ row.total }}</td>
+            <td style="text-align: center;">{{ row.total }} / {{ row.subjects * MAX_SUBJECT_TOTAL }}</td>
             <td style="text-align: center; font-weight: 700;">{{ row.average.toFixed(2) }}%</td>
           </tr>
           <tr class="session-average-row">
@@ -115,7 +116,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { termLabel, type Period, type SessionSummary } from '../../utils/terms';
-import { markLabel } from '../../utils/grading';
+import { markLabel, remarkFor, isAbsent, ABSENT_LABEL, MAX_SUBJECT_TOTAL } from '../../utils/grading';
 
 export interface ReportStudent {
   fullName?: string;
@@ -163,6 +164,15 @@ const validResults = computed<ReportResult[]>(() => {
 const grandTotal = computed<number>(() => {
   return validResults.value.reduce((sum, r) => sum + (r.total || 0), 0);
 });
+
+// What the term total is out of: every subject is marked out of 100.
+const maxTotal = computed<number>(() => validResults.value.length * MAX_SUBJECT_TOTAL);
+
+// A subject the student sat neither part of is "Absent", not a fail.
+function remarkOf(row: ReportResult): string {
+  if (isAbsent(row.testMark) && isAbsent(row.examMark)) return ABSENT_LABEL;
+  return remarkFor(row.grade);
+}
 
 const averageScore = computed<string>(() => {
   if (validResults.value.length === 0) return '0.00';
@@ -314,6 +324,13 @@ const averageScore = computed<string>(() => {
   margin-top: 4px;
 }
 
+.summary-out-of {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #6B7280;
+  white-space: nowrap;
+}
+
 .signatures-row {
   display: flex;
   justify-content: space-between;
@@ -371,6 +388,16 @@ const averageScore = computed<string>(() => {
   .report-table th {
     font-size: 0.65rem;
     letter-spacing: 0;
+  }
+
+  /* With Remarks there are seven columns: the row numbers make way, and a
+     long subject name wraps. */
+  .col-index {
+    display: none;
+  }
+
+  .report-table td {
+    overflow-wrap: anywhere;
   }
 
   .summary-box {
