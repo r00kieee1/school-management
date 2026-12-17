@@ -69,25 +69,25 @@ withDefaults(defineProps<{
 }
 
 .breadcrumb-link {
-  color: rgba(255, 255, 255, 0.75);
+  color: #5B6275;
   text-decoration: none;
   font-weight: 500;
   transition: color var(--transition-fast);
 }
 
 .breadcrumb-link:hover {
-  color: #FFFFFF;
+  color: var(--color-royal);
   text-decoration: underline;
 }
 
 .breadcrumb-separator {
-  color: rgba(255, 255, 255, 0.45);
+  color: #8E96AB;
   font-size: var(--font-size-base);
   user-select: none;
 }
 
 .breadcrumb-current {
-  color: #FFFFFF;
+  color: var(--color-ink);
   font-weight: 600;
 }
 </style>

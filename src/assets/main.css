@@ -22,6 +22,9 @@
   --color-royal-dark:     #1A2F8F;
   --color-royal-tint:     #E3E8F5;
   --color-ink:            #0B0D14;
+  /* Lines on the page, and the edge of a control that sits on the page. */
+  --color-hairline:       #D9DFF0;
+  --color-control-border: #C5CCE0;
 
   /* Surfaces */
   --color-bg:             #F8FAFC;
