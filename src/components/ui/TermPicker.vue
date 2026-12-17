@@ -73,22 +73,18 @@ function onTerm(event: Event): void {
   font-family: var(--font-body);
   font-size: var(--font-size-sm);
   font-weight: 600;
-  color: #fff;
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: var(--radius-sm);
-  padding: var(--space-1) var(--space-2);
+  color: var(--color-ink);
+  background: #FFFFFF;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-full);
+  min-height: 2.375rem;
+  padding: 0 var(--space-3);
   cursor: pointer;
+  transition: border-color var(--transition-fast);
 }
 
-.term-picker-select:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 1px;
-}
-
-.term-picker-select option {
-  color: var(--color-text);
-  background: var(--color-surface);
+.term-picker-select:hover {
+  border-color: var(--color-royal);
 }
 
 /* On its own row (see App.vue): the two share the width and are tall enough
@@ -99,7 +95,7 @@ function onTerm(event: Event): void {
     min-width: 0;
     /* On a tablet they do not stretch across the whole row. */
     max-width: 14rem;
-    min-height: 2.25rem;
+    min-height: 2.75rem;
   }
 }
 </style>

@@ -2,19 +2,19 @@
   <div id="app">
     <header class="app-header">
       <div class="header-inner">
-        <div class="header-brand">
-          <router-link to="/" class="brand-link" aria-label="Go to Home">
-            <svg class="brand-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-              <path d="M12 3L2 12h3v8h6v-5h2v5h6v-8h3L12 3z" fill="currentColor"/>
-            </svg>
-          </router-link>
-          <h1 class="brand-title">School Management System</h1>
-        </div>
+        <router-link to="/" class="header-brand" :aria-label="`${school.name || APP_NAME}, home`">
+          <img v-if="showLogo" class="brand-crest brand-logo" :src="school.logoUrl" alt="" @error="brokenLogo = school.logoUrl" />
+          <span v-else class="brand-crest"><LineIcon name="book" /></span>
+          <span class="brand-text">
+            <span class="brand-title">{{ school.name || APP_NAME }}</span>
+            <span v-if="!school.name" class="brand-tag">Add your school's name and logo in Settings</span>
+          </span>
+        </router-link>
         <div class="header-right">
-          <Breadcrumb :crumbs="breadcrumbs" />
+          <Breadcrumb v-if="breadcrumbs.length > 1" :crumbs="breadcrumbs" />
           <TermPicker />
-          <router-link to="/settings" class="settings-link" title="School Settings & Branding" aria-label="School Settings">
-            ⚙️
+          <router-link to="/settings" class="settings-link" title="School settings" aria-label="School settings">
+            <LineIcon name="sliders" />
           </router-link>
         </div>
       </div>
@@ -29,11 +29,21 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { ref, computed } from 'vue';
 import { useRoute } from 'vue-router';
 import Breadcrumb from './components/ui/Breadcrumb.vue';
 import ToastNotification from './components/ui/ToastNotification.vue';
 import TermPicker from './components/ui/TermPicker.vue';
+import LineIcon from './components/ui/LineIcon.vue';
+import { useSchool } from './composables/useSchool';
+
+const APP_NAME = 'School Management System';
+
+// The school's own name and logo lead the header once they are saved.
+const { school } = useSchool();
+// A logo address that did not load; the crest stands in for it.
+const brokenLogo = ref<string>('');
+const showLogo = computed<boolean>(() => school.value.logoUrl !== '' && school.value.logoUrl !== brokenLogo.value);
 
 interface BreadcrumbItem {
   label: string;
@@ -103,8 +113,8 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
 }
 
 .app-header {
-  background: linear-gradient(135deg, var(--color-secondary) 0%, #1E3A5F 100%);
-  box-shadow: var(--shadow-md);
+  background: var(--color-bg);
+  border-bottom: 1px solid var(--color-hairline);
   position: sticky;
   top: 0;
   z-index: 100;
@@ -117,61 +127,98 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--space-4);
 }
 
+/* ── The school: its logo, or the crest, and its name ────────── */
 .header-brand {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-}
-
-.brand-link {
-  color: rgba(255,255,255,0.75);
-  display: flex;
-  align-items: center;
-  transition: color var(--transition-fast);
+  min-width: 0;
+  color: var(--color-ink);
   text-decoration: none;
+  border-radius: var(--radius-sm);
 }
-.brand-link:hover { color: #FFFFFF; text-decoration: none; }
+.header-brand:hover { text-decoration: none; }
 
-.brand-icon {
+.brand-crest {
+  display: grid;
+  place-items: center;
   flex-shrink: 0;
+  width: 2.875rem;
+  height: 2.875rem;
+  border-radius: var(--radius-full);
+  font-size: 1.5rem;
+  color: #FFFFFF;
+  background: var(--color-royal);
+}
+
+.brand-logo {
+  object-fit: contain;
+  background: #FFFFFF;
+  border: 1px solid var(--color-hairline);
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .brand-title {
-  font-size: var(--font-size-xl);
+  font-size: 1.1875rem;
   font-weight: 700;
-  color: #FFFFFF;
+  line-height: 1.25;
   letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.brand-tag {
+  font-size: var(--font-size-xs);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #5B6275;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .header-right {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
+  flex-shrink: 0;
+  gap: var(--space-3);
 }
 
 .settings-link {
-  font-size: 1.2rem;
-  color: rgba(255, 255, 255, 0.75);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.375rem;
+  height: 2.375rem;
+  font-size: 1.125rem;
+  color: var(--color-ink);
+  background: #FFFFFF;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-full);
   text-decoration: none;
-  padding: 4px;
-  border-radius: var(--radius-sm);
-  transition: transform var(--transition-fast), color var(--transition-fast);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  transition: border-color var(--transition-fast), color var(--transition-fast);
 }
-.settings-link:hover {
-  color: #FFFFFF;
-  transform: rotate(30deg);
+.settings-link:hover,
+.settings-link.router-link-active {
+  color: var(--color-royal);
+  border-color: var(--color-royal);
+  text-decoration: none;
 }
 
 .app-main {
   flex: 1;
 }
 
-/* Too narrow for one row: the title and Settings stay on the first row, and
+/* Too narrow for one row: the school and Settings stay on the first row, and
    the term picker and the breadcrumb each take a row of their own below. */
 @media (max-width: 1024px) {
   .app-header {
@@ -193,14 +240,6 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
   .header-brand {
     order: 1;
     flex: 1;
-    min-width: 0;
-  }
-
-  .brand-title {
-    font-size: var(--font-size-lg);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
 
   .settings-link {
@@ -216,6 +255,28 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => {
     order: 4;
     flex-basis: 100%;
     padding: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .brand-crest {
+    width: 2.5rem;
+    height: 2.5rem;
+    font-size: 1.3rem;
+  }
+  .brand-title {
+    font-size: var(--font-size-md);
+  }
+  /* The hint wraps instead of being cut short. */
+  .brand-tag {
+    font-size: 0.6875rem;
+    letter-spacing: 0.06em;
+    white-space: normal;
+  }
+  /* Big enough for a finger. */
+  .settings-link {
+    width: 2.75rem;
+    height: 2.75rem;
   }
 }
 </style>
