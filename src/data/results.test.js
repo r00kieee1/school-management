@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach } from 'vitest';
 import db from '../db';
-import { saveTermResult, rankClass, classPositions, getClassResults } from './results';
+import { saveTermResult, rankClass, classPositions, getClassResults, moveTermResult } from './results';
 
 const cls = { section: 'Primary', class: 'Primary 1' };
 const first = { session: '2026/2027', term: 1 };
@@ -116,5 +116,52 @@ describe('saving scores for a student who has moved class', () => {
     expect((await getClassResults(p2, second)).map(row => [row.studentId, row.position])).toEqual([[a, 1]]);
     expect(await positionsOf(first)).toEqual({ [a]: 1 });
     expect(await getClassResults(cls, second)).toEqual([]);
+  });
+});
+
+describe('moving a term\'s result to another class', () => {
+  const p2 = { section: 'Primary', class: 'Primary 2' };
+  const positionsIn = async (c, period) => Object.fromEntries(await classPositions(c, period));
+
+  it('takes the result to the new class and re-ranks both classes', async () => {
+    const a = await addStudent('A');
+    const b = await addStudent('B');
+    const c = await addStudent('C', p2);
+    await saveTermResult({ id: a, ...cls }, first, score(60));
+    await saveTermResult({ id: b, ...cls }, first, score(90));
+    await saveTermResult({ id: c, ...p2 }, first, score(75));
+
+    await moveTermResult(b, first, p2);
+
+    expect(await positionsIn(cls, first)).toEqual({ [a]: 1 });
+    expect(await positionsIn(p2, first)).toEqual({ [b]: 1, [c]: 2 });
+    expect((await getClassResults(p2, first)).find(row => row.studentId === b).subjects).toEqual(score(90));
+  });
+
+  it('leaves the student\'s other terms where they were', async () => {
+    const a = await addStudent('A');
+    const b = await addStudent('B');
+    for (const period of [first, second]) {
+      await saveTermResult({ id: a, ...cls }, period, score(60));
+      await saveTermResult({ id: b, ...cls }, period, score(90));
+    }
+
+    await moveTermResult(b, second, p2);
+
+    expect(await positionsIn(cls, first)).toEqual({ [a]: 2, [b]: 1 });
+    expect(await positionsIn(cls, second)).toEqual({ [a]: 1 });
+    expect(await positionsIn(p2, second)).toEqual({ [b]: 1 });
+  });
+
+  it('does nothing for a student with no result that term, or already in that class', async () => {
+    const a = await addStudent('A');
+    await saveTermResult({ id: a, ...cls }, first, score(60));
+
+    await moveTermResult(a, second, p2);
+    await moveTermResult(a, first, cls);
+
+    expect(await positionsIn(cls, first)).toEqual({ [a]: 1 });
+    expect(await getClassResults(p2, first)).toEqual([]);
+    expect(await getClassResults(p2, second)).toEqual([]);
   });
 });

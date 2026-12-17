@@ -161,24 +161,39 @@ describe('moving a student to another class', () => {
     expect(wrapper.find('.field-note').exists()).toBe(false);
   });
 
-  it('moves the student, in the same section or another, and keeps their results where they were', async () => {
+  it('moves the student, in the same section or another, with the results of the term in use', async () => {
     const amina = await addStudent('Amina Bello');
     const bola = await addStudent('Bola Adewale');
-    await giveScore(amina, 60);
+    const chidi = await addStudent('Chidi Okafor');
+    await giveScore(amina, 95);
     await giveScore(bola, 90);
-    wrapper = await mountPage(2);
+    await giveScore(chidi, 60);
+    // Another term's result, which is not the one in use.
+    const otherTerm = { session: period.value.session, term: period.value.term === 3 ? 2 : period.value.term + 1 };
+    await saveTermResult({ id: amina, ...cls }, otherTerm, [{ subject: 'Mathematics', total: 70 }]);
+    wrapper = await mountPage(3);
 
     await wrapper.findAll('.btn-edit-student')[0].trigger('click');
     await pick(wrapper, 'JSS-1');
-    expect(wrapper.find('.field-note').text()).toBe('Moves to JSS-1. Results already saved stay with Primary 1.');
+    expect(wrapper.find('.field-note').text()).toBe(
+      `Moves to JSS-1, with the results of ${period.value.session} · First Term. Results from other terms stay with Primary 1.`
+    );
     await wrapper.find('form').trigger('submit');
 
-    await settle(() => expect(names(wrapper)).toEqual(['Bola Adewale']));
+    await settle(() => expect(names(wrapper)).toEqual(['Bola Adewale', 'Chidi Okafor']));
     expect(toastState.message).toBe('Amina Bello moved to JSS-1');
     expect(await db.students.get(amina)).toMatchObject({ fullName: 'Amina Bello', section: 'Secondary', class: 'JSS-1' });
+
     const rows = await db.results.where('studentId').equals(amina).toArray();
-    expect(rows.map(r => [r.section, r.class, r.position])).toEqual([['Primary', 'Primary 1', 2]]);
-    expect(wrapper.find('.class-subtitle').text()).toContain('1 Enrolled Students');
+    const inUse = rows.find(r => r.term === period.value.term);
+    expect(inUse).toMatchObject({ section: 'Secondary', class: 'JSS-1', position: 1 });
+    expect(rows.find(r => r.term === otherTerm.term)).toMatchObject({ ...cls, position: 1 });
+
+    // Primary 1 is ranked again without her, on the page as well.
+    const left = await db.results.where('[section+class+session+term]').equals([cls.section, cls.class, period.value.session, period.value.term]).toArray();
+    expect(Object.fromEntries(left.map(r => [r.studentId, r.position]))).toEqual({ [bola]: 1, [chidi]: 2 });
+    expect(wrapper.findAll('.student-list-item').map(li => li.text()).every(t => !t.includes('#3'))).toBe(true);
+    expect(wrapper.find('.class-subtitle').text()).toContain('2 Enrolled Students');
   });
 
   it('saves other changes without moving when the class is left alone', async () => {
