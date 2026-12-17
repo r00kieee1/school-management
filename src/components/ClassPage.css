@@ -394,76 +394,127 @@
   margin-bottom: var(--space-4);
 }
 
-/* ── Form Container ─────────────────────────────────────── */
+/* ── Student form ───────────────────────────────────────── */
+/* A heading, the fields, and the buttons: the fields scroll between the two. */
 .form-container {
-  max-width: 660px;
+  display: flex;
+  flex-direction: column;
+  max-width: 680px;
   background: var(--color-surface);
   border-radius: var(--radius-xl);
   position: fixed;
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
-  padding: var(--space-8) var(--space-6);
   box-shadow: var(--shadow-xl);
   font-family: var(--font-body);
   color: var(--color-text);
   z-index: 1000;
   width: calc(100% - 2rem);
   max-height: 90vh;
-  overflow-y: auto;
+  overflow: hidden;
+}
+
+.form-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-6) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .form-container h2 {
-  font-size: var(--font-size-2xl);
+  font-size: var(--font-size-xl);
   font-weight: 700;
-  margin-bottom: var(--space-6);
   color: var(--color-text);
-  text-align: center;
+}
+
+.form-subtitle {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.student-form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.form-body {
+  overflow-y: auto;
+  padding: var(--space-5) var(--space-6);
+}
+
+.form-section {
+  min-width: 0;
+  margin: 0 0 var(--space-6);
+  padding: 0;
+  border: 0;
+}
+.form-section:last-child {
+  margin-bottom: 0;
+}
+
+/* The section's name, with a line running on to the edge. */
+.form-section legend {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  margin-bottom: var(--space-4);
+  padding: 0;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+.form-section legend::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--color-border);
+}
+
+.student-info {
+  display: flex;
+  gap: var(--space-5);
+}
+
+.student-info-fields {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
 }
 
 .form-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--space-5) var(--space-4);
+  gap: var(--space-4);
 }
 
 .form-group {
   display: flex;
   flex-direction: column;
-}
-
-/* Across the whole form, however many columns it has. */
-.form-row-full {
-  grid-column: 1 / -1;
-}
-
-.form-group-inline {
-  flex-direction: row !important;
-  align-items: center;
-  gap: var(--space-4);
-}
-
-.form-group-inline label {
-  margin-bottom: 0;
-  min-width: 110px;
-  text-align: right;
-  flex-shrink: 0;
-}
-
-.form-group-inline input {
-  flex: 1;
+  min-width: 0;
 }
 
 .form-container label,
 .form-container .group-label {
   margin-bottom: var(--space-1);
   font-size: var(--font-size-sm);
-  font-weight: 500;
-  color: var(--color-text-muted);
+  font-weight: 600;
+  color: var(--color-text);
 }
 
-.form-container input,
+.form-container input[type="text"],
+.form-container input[type="tel"],
+.form-container input[type="date"],
 .form-select {
+  min-height: 2.5rem;
   padding: var(--space-2) var(--space-3);
   font-family: var(--font-body);
   font-size: var(--font-size-sm);
@@ -477,7 +528,14 @@
   box-sizing: border-box;
 }
 
-.form-container input:focus,
+.form-container input::placeholder {
+  color: var(--color-text-muted);
+  opacity: 0.8;
+}
+
+.form-container input[type="text"]:focus,
+.form-container input[type="tel"]:focus,
+.form-container input[type="date"]:focus,
 .form-select:focus {
   border-color: var(--color-primary);
   box-shadow: 0 0 0 3px var(--color-primary-light);
@@ -489,48 +547,182 @@
   color: var(--color-text-muted);
 }
 
-/* Radio Buttons */
-.radio-group {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-  margin-top: var(--space-1);
+/* ── One of a few: a row of buttons, each a radio underneath ── */
+.choice-group {
+  display: inline-flex;
+  align-self: flex-start;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
 }
 
-.radio-option {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  font-size: var(--font-size-sm);
-  color: var(--color-text);
+.form-container .choice {
+  position: relative;
+  margin: 0;
   cursor: pointer;
 }
 
-/* Form Buttons */
-.form-container .button-group {
+.choice + .choice {
+  border-left: 1px solid var(--color-border);
+}
+
+/* The radio covers its button, unseen: a click, a tap or the arrow keys
+   still reach it. */
+.choice input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.choice span {
   display: flex;
-  justify-content: space-between;
-  margin-top: var(--space-8);
-  gap: var(--space-4);
+  align-items: center;
+  justify-content: center;
+  min-width: 2.75rem;
+  min-height: 2.25rem;
+  padding: 0 var(--space-3);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  color: var(--color-text);
+  background: var(--color-surface);
+  transition: background var(--transition-fast), color var(--transition-fast);
 }
 
-/* Passport preview */
-.form-container img {
-  width: 120px;
-  height: 120px;
-  margin: var(--space-4) auto var(--space-2);
-  display: block;
+.choice:hover span {
+  background: var(--color-surface-alt);
+}
+
+.choice input:checked + span {
+  color: var(--color-text-on-primary);
+  background: var(--color-primary);
+  font-weight: 600;
+}
+
+.choice input:focus-visible + span {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -4px;
+}
+.choice input:checked:focus-visible + span {
+  outline-color: var(--color-text-on-primary);
+}
+
+/* More choices than fit a row: separate buttons that wrap. */
+.choice-group-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+.choice-group-wrap .choice,
+.choice-group-wrap .choice + .choice {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.choice-group-wrap .choice:has(input:checked) {
+  border-color: var(--color-primary);
+}
+
+/* ── Passport photo ─────────────────────────────────────────── */
+.photo-field {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+  width: 9.5rem;
+}
+
+.form-container .photo-picker {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 9.5rem;
+  height: 9.5rem;
+  margin: 0;
+  border: 1.5px dashed var(--color-border);
   border-radius: 50%;
-  object-fit: cover;
-  box-shadow: var(--shadow-md);
-  background-color: var(--color-surface-alt);
+  background: var(--color-surface-alt);
+  color: var(--color-text-muted);
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color var(--transition-fast), background var(--transition-fast);
 }
 
-.passport-upload-note {
+.photo-picker:hover {
+  border-color: var(--color-primary);
+}
+
+.photo-picker.has-photo {
+  border-style: solid;
+}
+
+.photo-picker:focus-within {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.photo-picker input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.photo-picker img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.photo-icon {
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-bottom: var(--space-1);
+}
+
+.photo-action {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.photo-limit,
+.photo-change {
   font-size: var(--font-size-xs);
   color: var(--color-text-muted);
-  margin-top: var(--space-1);
+}
+
+.photo-change {
+  margin-top: var(--space-2);
+  text-align: center;
+}
+
+.photo-field .field-error {
+  text-align: center;
+}
+
+/* ── Cancel and save ────────────────────────────────────────── */
+.form-foot {
+  padding: var(--space-4) var(--space-6);
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.form-container .button-group {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
 }
 
 /* Overlay */
@@ -547,11 +739,8 @@
 
 /* Close X */
 .close-x {
-  position: absolute;
-  top: var(--space-3);
-  right: var(--space-4);
+  flex-shrink: 0;
   font-size: 1.5rem;
-  z-index: 10;
 }
 
 /* Validation */
@@ -568,8 +757,8 @@
 .submit-error {
   color: var(--color-danger);
   font-size: var(--font-size-sm);
-  margin-top: var(--space-3);
-  text-align: center;
+  margin-bottom: var(--space-3);
+  text-align: right;
 }
 
 /* ── Phone ────────────────────────────────────────────────────── */
@@ -657,25 +846,43 @@
     height: 100%;
     max-height: none;
     border-radius: 0;
-    padding: var(--space-6) var(--space-4);
+  }
+  /* The buttons sit at the foot of the screen. */
+  .student-form {
+    flex: 1;
+  }
+  .form-body {
+    flex: 1;
+  }
+  .form-head,
+  .form-body,
+  .form-foot {
+    padding-left: var(--space-4);
+    padding-right: var(--space-4);
   }
   .form-grid {
     grid-template-columns: 1fr;
   }
-  .form-group-inline {
-    flex-direction: column !important;
+  /* The photo sits above the fields. */
+  .student-info {
+    flex-direction: column;
     align-items: stretch;
-    gap: 0;
   }
-  .form-group-inline label {
-    min-width: 0;
-    margin-bottom: var(--space-1);
-    text-align: left;
+  .photo-field {
+    align-self: center;
   }
-  .radio-group {
-    gap: var(--space-2) var(--space-4);
+  /* Big enough for a finger, and Gender takes the width. */
+  .choice span {
+    min-height: 2.75rem;
   }
-  .radio-option {
-    min-height: 2rem;
+  .choice-group:not(.choice-group-wrap) {
+    display: flex;
+    align-self: stretch;
+  }
+  .choice-group:not(.choice-group-wrap) .choice {
+    flex: 1;
+  }
+  .form-container .button-group .btn {
+    flex: 1;
   }
 }

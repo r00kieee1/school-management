@@ -120,6 +120,71 @@ describe('adding a student', () => {
   });
 });
 
+describe('the student form', () => {
+  const openAdd = async () => {
+    wrapper = await mountPage();
+    await wrapper.find('.empty-state-card button').trigger('click');
+  };
+
+  it('says which class the student is being enrolled into', async () => {
+    await openAdd();
+
+    expect(wrapper.find('.form-container h2').text()).toBe('Add Student');
+    expect(wrapper.find('.form-subtitle').text()).toBe('Enroll a new student into Primary 1');
+    expect(wrapper.find('.form-container button[type="submit"]').text()).toBe('Save Student');
+  });
+
+  it('groups its fields under three headings', async () => {
+    await openAdd();
+
+    expect(wrapper.findAll('.form-section legend').map(l => l.text())).toEqual([
+      'Student information',
+      'Health & medical',
+      'Guardian & family details',
+    ]);
+  });
+
+  it('offers gender and blood group as named groups of choices', async () => {
+    await openAdd();
+    const groups = wrapper.findAll('[role="radiogroup"]');
+
+    expect(groups.map(g => wrapper.find(`#${g.attributes('aria-labelledby')}`).text())).toEqual(['Gender', 'Blood Group']);
+    expect(groups[0].findAll('input[type="radio"][name="gender"]').map(i => i.element.value)).toEqual(['Male', 'Female', 'Other']);
+    expect(groups[1].findAll('input[type="radio"][name="bloodGroup"]').map(i => i.element.value)).toEqual(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']);
+  });
+
+  it('saves the choices made', async () => {
+    await openAdd();
+    await wrapper.find('#fullName').setValue('Amina Bello');
+    await wrapper.find('#dob').setValue('2018-03-04');
+    await wrapper.find('input[name="gender"][value="Female"]').setValue(true);
+    await wrapper.find('input[name="bloodGroup"][value="AB-"]').setValue(true);
+    await wrapper.find('form').trigger('submit');
+
+    await settle(() => expect(names(wrapper)).toEqual(['Amina Bello']));
+    expect(await db.students.toArray()).toMatchObject([{ fullName: 'Amina Bello', gender: 'Female', bloodGroup: 'AB-', ...cls }]);
+  });
+
+  it('invites a photo until one is chosen, and has a label for the file field', async () => {
+    await openAdd();
+
+    expect(wrapper.find('.photo-picker').text()).toContain('Upload Photo');
+    expect(wrapper.find('.photo-picker img').exists()).toBe(false);
+    expect(wrapper.find('#passport').attributes('aria-label')).toBe('Passport photo');
+  });
+
+  it('shows the saved photo and names the student\'s class when editing', async () => {
+    await addStudent('Amina Bello', { passport: 'data:image/jpeg;base64,AAAA' });
+    wrapper = await mountPage(1);
+    await wrapper.find('.btn-edit-student').trigger('click');
+
+    expect(wrapper.find('.form-subtitle').text()).toBe('Update the details of a student in Primary 1');
+    expect(wrapper.find('.photo-picker img').attributes('src')).toBe('data:image/jpeg;base64,AAAA');
+    expect(wrapper.find('.form-container button[type="submit"]').text()).toBe('Update Student');
+    expect(wrapper.find('input[name="gender"]:checked').element.value).toBe('Female');
+  });
+});
+
 describe('editing a student', () => {
   it('opens the form with the saved details and updates the same record', async () => {
     const id = await addStudent('Amina Bello');
