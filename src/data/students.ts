@@ -30,15 +30,21 @@ export interface StudentCounts {
   total: number;
   // Keyed by section name; a section with no students is not listed.
   bySection: Record<string, number>;
+  // Keyed by section name, then class name; a class with no students is not
+  // listed.
+  byClass: Record<string, Record<string, number>>;
 }
 
-// How many active students the school has, in all and in each section.
+// How many active students the school has: in all, in each section and in
+// each class.
 export async function countActiveStudents(): Promise<StudentCounts> {
-  const counts: StudentCounts = { total: 0, bySection: {} };
+  const counts: StudentCounts = { total: 0, bySection: {}, byClass: {} };
   await db.students.each(student => {
     if (!isActive(student)) return;
     counts.total++;
     counts.bySection[student.section] = (counts.bySection[student.section] ?? 0) + 1;
+    const classes = (counts.byClass[student.section] ??= {});
+    classes[student.class] = (classes[student.class] ?? 0) + 1;
   });
   return counts;
 }

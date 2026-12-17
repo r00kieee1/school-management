@@ -29,7 +29,10 @@
         :aria-labelledby="`section-${section.name}`"
       >
         <div class="section-band" :class="BANDS[index % BANDS.length]">
-          <h2 :id="`section-${section.name}`" class="section-name">{{ section.name }}</h2>
+          <div>
+            <h2 :id="`section-${section.name}`" class="section-name">{{ section.name }}</h2>
+            <p class="section-description">{{ section.description }}</p>
+          </div>
           <LineIcon class="section-icon" :name="ICONS[section.name] ?? 'book'" />
         </div>
 
@@ -42,7 +45,12 @@
           <ul class="class-links">
             <li v-for="name in section.classes" :key="name">
               <router-link class="class-link" :to="`/class/${section.name}/${name}`">
-                {{ name }} <LineIcon name="chevron-right" />
+                <span class="class-name">{{ name }}</span>{{ ' ' }}
+                <!-- How many are in the class; nothing until they are counted. -->
+                <span v-if="counts" class="class-count" :class="{ 'is-empty': classCount(section.name, name) === 0 }">
+                  {{ classCount(section.name, name) }}<span class="visually-hidden">{{ classCount(section.name, name) === 1 ? ' student' : ' students' }}</span>
+                </span>
+                <LineIcon name="chevron-right" />
               </router-link>
             </li>
           </ul>
@@ -84,6 +92,10 @@ onMounted(async () => {
     console.error('Failed to count the students:', err);
   }
 });
+
+function classCount(section: string, name: string): number {
+  return counts.value?.byClass[section]?.[name] ?? 0;
+}
 
 function plural(count: number, one: string, many = `${one}s`): string {
   return `${count} ${count === 1 ? one : many}`;
@@ -169,9 +181,9 @@ function plural(count: number, one: string, many = `${one}s`): string {
 
 .section-band {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  padding: var(--space-5) var(--space-6);
+  padding: var(--space-4) var(--space-6);
   color: #FFFFFF;
 }
 
@@ -183,6 +195,12 @@ function plural(count: number, one: string, many = `${one}s`): string {
   font-size: 1.5625rem;
   font-weight: 700;
   letter-spacing: -0.025em;
+}
+
+.section-description {
+  margin-top: 2px;
+  font-size: var(--font-size-sm);
+  color: rgba(255, 255, 255, 0.85);
 }
 
 .section-icon {
@@ -237,6 +255,33 @@ function plural(count: number, one: string, many = `${one}s`): string {
   border-bottom: 1px dotted #D5DBEA;
   text-decoration: none;
   transition: color var(--transition-fast);
+}
+
+.class-name {
+  flex: 1;
+}
+
+/* How many students are in the class. */
+.class-count {
+  margin-right: var(--space-2);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #5B6275;
+}
+
+.class-count.is-empty {
+  font-weight: 500;
+  color: #8E96AB;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .class-link .line-icon {
