@@ -6,11 +6,11 @@
         <p class="class-subtitle">{{ sectionName }} Section &bull; {{ students.length }} Enrolled Students</p>
       </div>
       <div class="class-header-actions">
-        <template v-if="students.length > 0">
-          <button type="button" class="btn btn-secondary btn-broadsheet" @click="goToClassView('broadsheet')">📊 Broadsheet</button>
-          <button type="button" class="btn btn-secondary btn-report-cards" @click="goToClassView('report-cards')">🖨 Report Cards</button>
-          <button type="button" class="btn btn-secondary btn-promote" @click="showPromote = true">⬆ Promote</button>
-        </template>
+        <!-- Always offered: a class whose students have all moved up or
+             graduated still has the terms they were here for. -->
+        <button type="button" class="btn btn-secondary btn-broadsheet" @click="goToClassView('broadsheet')">📊 Broadsheet</button>
+        <button type="button" class="btn btn-secondary btn-report-cards" @click="goToClassView('report-cards')">🖨 Report Cards</button>
+        <button v-if="students.length > 0" type="button" class="btn btn-secondary btn-promote" @click="showPromote = true">⬆ Promote</button>
         <button class="btn btn-primary" @click="openAddForm">+ Add Student</button>
       </div>
     </div>
